@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KrishiSetu · What should I grow?</title>
+<link rel="stylesheet" href="/static/krishi.css">
+<style>
+.layout{display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start;margin-top:8px}
+.ask{position:sticky;top:18px;display:flex;flex-direction:column;gap:22px}
+.ask h1{font-size:34px;line-height:1.1}
+.ask .lead{color:var(--ink-2);margin:8px 0 0;line-height:1.5}
+.q label.t{display:block;font-weight:600;font-size:14px;margin-bottom:10px}
+.q .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:14px;border:1.5px solid var(--line-2);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;transition:all .12s}
+.chip:hover{border-color:var(--leaf-2)}
+.chip.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{font:inherit;text-align:left;border:1.5px solid var(--line-2);background:var(--paper);border-radius:14px;padding:12px;cursor:pointer;display:flex;gap:10px;align-items:center;transition:all .12s;color:var(--ink)}
+.opt:hover{border-color:var(--leaf-2)}
+.opt.on{border-color:var(--leaf);background:var(--leaf-soft);box-shadow:inset 0 0 0 1px var(--leaf)}
+.opt svg{width:30px;height:30px;flex:none}
+.opt b{display:block;font-size:14px;font-weight:600}
+.opt small{color:var(--ink-2);font-size:12px}
+
+.results{display:flex;flex-direction:column;gap:24px;min-width:0;transition:opacity .2s}
+.results.busy{opacity:.45}
+.where{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.where h2{font-size:28px}
+.where span{color:var(--ink-2)}
+
+.top{display:grid;grid-template-columns:200px 1fr;gap:28px;padding:30px;position:relative;overflow:hidden}
+.top .badge{position:absolute;top:22px;right:22px}
+.art{border-radius:24px;display:grid;place-items:center;aspect-ratio:1}
+.art svg{width:72%;height:72%}
+.top h3{font-size:44px;line-height:1}
+.top .common{color:var(--ink-2);font-size:17px;margin-top:6px}
+.when{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 16px}
+.when div{background:var(--paper-2);border-radius:14px;padding:10px 14px;min-width:110px}
+.when small{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.when b{font-size:17px;font-weight:600}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tag{font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center}
+.t-good{background:var(--leaf-soft);color:var(--leaf)} .t-ok{background:var(--sun-soft);color:#7a5300} .t-risk{background:var(--clay-soft);color:#8a3d14}
+.t-water{background:var(--sky-soft);color:#2d5a80}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.lists h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.lists ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.lists li{display:flex;gap:9px;line-height:1.4;font-size:14.5px}
+.lists li i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;margin-top:1px}
+.yes i{background:var(--leaf-soft);color:var(--leaf)} .no i{background:var(--clay-soft);color:var(--clay)}
+.badge{font-size:12.5px;font-weight:600;background:var(--clay);color:#fff;border-radius:999px;padding:6px 12px}
+
+.also{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mini{display:grid;grid-template-columns:76px 1fr;gap:16px;align-items:start;padding:20px}
+.mini .art{border-radius:18px}
+.mini h3{font-size:24px}
+.mini .common{color:var(--ink-2);font-size:14px;margin:2px 0 10px}
+.mini .line{font-size:14px;color:var(--ink-2);margin-top:6px}
+.mini .tags{margin:10px 0 0}
+
+.sec h3.s{font-size:22px;margin-bottom:4px}
+.sec p.s{margin:0 0 18px;color:var(--ink-2);font-size:14px}
+
+.cal{display:grid;gap:0;font-size:13px}
+.cal .hd{color:var(--ink-3);font-size:12px;font-weight:600;text-align:center;padding-bottom:8px}
+.cal .nm{font-weight:600;padding:8px 12px 8px 0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.cal .nm svg{width:22px;height:22px}
+.cal .cell{height:34px;margin:4px 0;position:relative}
+.cal .grow{position:absolute;inset:6px 2px;background:var(--leaf-2);opacity:.85}
+.cal .grow.first{border-radius:999px 0 0 999px;background:var(--clay);opacity:1;left:6px}
+.cal .grow.last{border-radius:0 999px 999px 0;background:var(--sun);opacity:1;right:6px}
+.cal .grow.first.last{border-radius:999px}
+.cal .vline{border-left:1px dashed var(--line)}
+.key{display:flex;gap:18px;margin-top:14px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:22px;height:10px;border-radius:999px;display:inline-block}
+
+.season{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.mo{background:var(--paper-2);border-radius:16px;padding:12px 10px 10px;text-align:center;position:relative}
+.mo .m{font-weight:600;font-size:13.5px}
+.mo .bar{height:70px;display:flex;align-items:flex-end;justify-content:center;margin:8px 0}
+.mo .bar i{display:block;width:22px;background:var(--sky);border-radius:6px 6px 0 0;min-height:3px}
+.mo .r{font-size:13px;font-weight:600}
+.mo .tp{font-size:12.5px;color:var(--ink-2)}
+
+.more{display:flex;flex-direction:column}
+.more .it{display:grid;grid-template-columns:36px 1fr 140px 150px;gap:14px;align-items:center;padding:12px 4px;border-top:1px solid var(--line)}
+.more .it:first-child{border-top:0}
+.more .it svg{width:30px;height:30px}
+.more .it b{font-weight:600}
+.more .it small{color:var(--ink-2);display:block;font-size:12.5px}
+.meter{height:8px;background:var(--paper-2);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--leaf-2);border-radius:99px}
+.empty{text-align:center;padding:48px 30px}
+.empty h3{font-size:26px;margin:14px 0 8px}
+.empty p{color:var(--ink-2);max-width:460px;margin:0 auto;line-height:1.55}
+.fine{font-size:12.5px;color:var(--ink-3);line-height:1.6}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}.ask{position:static}.season{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:640px){.top{grid-template-columns:1fr}.top .art{width:120px}.top h3{font-size:36px}.lists,.also{grid-template-columns:1fr}.more .it{grid-template-columns:32px 1fr 90px}.more .it .wn{display:none}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
+  <div class="links"><a href="/grow" class="on">For growers</a><a href="/policy">For policymakers</a></div>
+</nav>
+<div class="demo-note" id="demo" hidden><div><b>Sample data.</b> These suggestions come from test data, not your district's real records.</div></div>
+
+<div class="wrap layout">
+  <aside class="ask">
+    <div>
+      <div class="eyebrow">Your crop finder</div>
+      <h1 style="margin-top:10px">What should I grow?</h1>
+      <p class="lead">Four quick questions. Your picks update as you answer.</p>
+    </div>
+    <div class="q"><label class="t">1 · Where is your land?</label>
+      <div class="row"><select id="state" aria-label="State"></select><select id="district" aria-label="District"></select></div></div>
+    <div class="q"><label class="t">2 · When do you want to start?</label><div class="chips" id="starts"></div></div>
+    <div class="q"><label class="t">3 · How much water can you give it?</label><div class="opts" id="waters"></div></div>
+    <div class="q"><label class="t">4 · What matters most to you?</label><div class="chips" id="goals"></div></div>
+  </aside>
+
+  <main class="results" id="out"><div class="card empty"><h3>Finding your crops…</h3></div></main>
+</div>
+<footer class="footer"><span>KrishiSetu · IMP Group 19, FLAME University</span><span>A research prototype, not official advice. Talk to your local Krishi Vigyan Kendra before buying seed.</span></footer>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const title = s => (s||"").replace(/\b\w/g, c => c.toUpperCase());
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mName = (ym, full) => { const m = +ym.split("-")[1]; return (full ? FULL : MONTHS)[m-1]; };
+
+const WATER = [
+  ["rain","Rain only","No watering"],
+  ["some","A little","Bucket or hose now and then"],
+  ["regular","Regular","Watered every week"],
+  ["plenty","Plenty","Borewell or canal"],
+];
+const GOALS = [["harvest","Best harvest"],["water","Save water"],["nutrition","Most nutritious"],["easy","Easiest to grow"],["earn","Earn more"]];
+const ST = {water:"regular", goal:"harvest", start:null};
+
+// ---------- illustrations (generic, hand-drawn in SVG) ----------
+const GROUP_BG = {cereal:"#fbefcf", millet:"#f6e2d3", pulse:"#e3ecd9", oilseed:"#fbefcf", fibre:"#eef0f3", vegetable:"#f3dde3", other:"#f2ead9"};
+function icon(group){
+  const stem = '<path d="M50 92V40" stroke="#2f5d3a" stroke-width="4" stroke-linecap="round"/>';
+  const leaf = '<path d="M50 74c-16 0-24-10-24-20 14 0 24 8 24 20z" fill="#3f7a4c"/><path d="M50 64c0-14 9-22 23-22 0 12-9 22-23 22z" fill="#4e8c55"/>';
+  switch(group){
+    case "cereal": return `<svg viewBox="0 0 100 100">${stem}${leaf}<g fill="#d79a1e">${[0,1,2,3,4].map(i => `<ellipse cx="${44}" cy="${36-i*7}" rx="5" ry="7" transform="rotate(-25 44 ${36-i*7})"/><ellipse cx="${56}" cy="${36-i*7}" rx="5" ry="7" transform="rotate(25 56 ${36-i*7})"/>`).join("")}<ellipse cx="50" cy="4" rx="4" ry="6"/></g></svg>`;
+    case "millet": return `<svg viewBox="0 0 100 100">${stem}${leaf}<rect x="41" y="4" width="18" height="44" rx="9" fill="#b4612f"/><g fill="#e2a06c">${[0,1,2,3,4].map(i => `<circle cx="46" cy="${12+i*8}" r="2.4"/><circle cx="54" cy="${16+i*8}" r="2.4"/>`).join("")}</g></svg>`;
+    case "pulse": return `<svg viewBox="0 0 100 100"><path d="M18 72 C 22 40, 60 22, 84 26 C 82 52, 52 78, 18 72Z" fill="#4e8c55"/><path d="M22 68 C 30 46, 58 32, 78 31" fill="none" stroke="#2f5d3a" stroke-width="2.5"/><g fill="#a9cf8d"><circle cx="36" cy="56" r="7"/><circle cx="50" cy="47" r="7"/><circle cx="64" cy="39" r="7"/></g><path d="M84 26c4-6 8-8 12-8" stroke="#2f5d3a" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+    case "oilseed": return `<svg viewBox="0 0 100 100">${stem.replace("V40","V52")}<path d="M50 80c-14 0-22-8-22-18 12 0 22 6 22 18z" fill="#3f7a4c"/><g fill="#e0a526">${[...Array(12)].map((_,i) => `<ellipse cx="50" cy="14" rx="6" ry="13" transform="rotate(${i*30} 50 34)"/>`).join("")}</g><circle cx="50" cy="34" r="12" fill="#6b4520"/><g fill="#8a5a2b">${[[-4,-4],[4,-4],[0,3],[-5,4],[5,4]].map(([x,y]) => `<circle cx="${50+x}" cy="${34+y}" r="1.8"/>`).join("")}</g></svg>`;
+    case "fibre": return `<svg viewBox="0 0 100 100">${stem}${leaf}<path d="M30 46 l20 6 20-6 -6 12 h-28z" fill="#7a5a36"/><g fill="#fff" stroke="#dcd6c8" stroke-width="1.5"><circle cx="38" cy="32" r="13"/><circle cx="62" cy="32" r="13"/><circle cx="50" cy="20" r="14"/><circle cx="50" cy="38" r="12"/></g></svg>`;
+    case "vegetable": return `<svg viewBox="0 0 100 100"><path d="M50 46 C 50 30, 44 14, 34 6" stroke="#3f7a4c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 46 C 52 28, 60 14, 70 8" stroke="#4e8c55" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 40 C 72 44, 80 62, 72 78 C 66 90, 34 90, 28 78 C 20 62, 28 44, 50 40Z" fill="#a3405a"/><path d="M42 50 C 36 60, 36 72, 42 82 M58 50 C 64 60, 64 72, 58 82" stroke="#c76a83" stroke-width="2" fill="none"/><path d="M46 88 l4 8 4-8" fill="#8f3a50"/></svg>`;
+    default: return `<svg viewBox="0 0 100 100">${stem}${leaf}</svg>`;
+  }
+}
+const sub = p => p.common.toLowerCase() === p.crop.toLowerCase() ? "" : p.common;
+const art = (g, cls="art") => `<div class="${cls}" style="background:${GROUP_BG[g]||GROUP_BG.other}">${icon(g)}</div>`;
+
+const waterIcon = k => {
+  const drops = {rain:1, some:2, regular:3, plenty:4}[k];
+  if (k === "rain") return `<svg viewBox="0 0 30 30"><path d="M8 14a6 6 0 0 1 11.6-2A4.5 4.5 0 1 1 21 21H9a4 4 0 0 1-1-7z" fill="#9fbcd6"/><path d="M11 24l-1 3M16 24l-1 3M21 24l-1 3" stroke="#4f86b5" stroke-width="2" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 30 30">${[...Array(drops)].map((_,i) => { const x = 15 + (i - (drops-1)/2) * 6.5; return `<path d="M${x} ${7+ (i%2)*4} c3 4 4.5 6.5 4.5 8.5a4.5 4.5 0 0 1-9 0c0-2 1.5-4.5 4.5-8.5z" fill="#4f86b5" opacity="${.55+i*.15}"/>`; }).join("")}</svg>`;
+};
+
+// ---------- api ----------
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+
+let META;
+async function init(){
+  META = await api("/api/meta");
+  $("demo").hidden = !META.demo;
+  $("state").innerHTML = Object.keys(META.regions).map(s => `<option value="${esc(s)}">${esc(title(s))}</option>`).join("");
+  $("state").value = META.default_region[0]; fillD(); $("district").value = META.default_region[1];
+  $("state").onchange = () => { fillD(); go(); }; $("district").onchange = go;
+
+  const now = new Date(); const starts = [];
+  for (let i = 0; i < 6; i++){ const d = new Date(now.getFullYear(), now.getMonth()+1+i, 1);
+    starts.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`); }
+  ST.start = starts[0];
+  $("starts").innerHTML = starts.map(s => `<button class="chip" data-v="${s}">${mName(s)} ${s.slice(2,4) !== String(now.getFullYear()).slice(2) ? "’"+s.slice(2,4) : ""}</button>`).join("");
+  $("waters").innerHTML = WATER.map(([k,l,h]) => `<button class="opt" data-v="${k}">${waterIcon(k)}<span><b>${l}</b><small>${h}</small></span></button>`).join("");
+  $("goals").innerHTML = GOALS.map(([k,l]) => `<button class="chip" data-v="${k}">${l}</button>`).join("");
+  bind("starts","start"); bind("waters","water"); bind("goals","goal");
+  go();
+}
+function fillD(){ $("district").innerHTML = META.regions[$("state").value].map(x => `<option value="${esc(x)}">${esc(title(x))}</option>`).join(""); }
+function bind(id, key){
+  const box = $(id);
+  const paint = () => box.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === ST[key]));
+  box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { ST[key] = b.dataset.v; paint(); go(); });
+  paint();
+}
+
+let seq = 0;
+async function go(){
+  const my = ++seq; $("out").classList.add("busy");
+  try {
+    const R = await api("/api/grow", {state:$("state").value, district:$("district").value, start:ST.start, water:ST.water, goal:ST.goal});
+    if (my === seq) render(R);
+  } catch(e){ if (my === seq) $("out").innerHTML = `<div class="card empty"><h3>Something went wrong</h3><p>${esc(e.message)}</p></div>`; }
+  if (my === seq) $("out").classList.remove("busy");
+}
+
+// ---------- render ----------
+const confTag = p => p >= .9 ? "t-good" : p >= .7 ? "t-ok" : "t-risk";
+function tags(p){
+  return `<div class="tags"><span class="tag ${confTag(p.p_feasible)}">${esc(p.confidence)}</span><span class="tag t-water">${esc(p.thirst)}</span></div>`;
+}
+function render(R){
+  const where = `<div class="where"><h2>${esc(title(R.region.district))}, ${esc(title(R.region.state))}</h2><span>Starting ${mName(ST.start, true)} · goal: ${esc(R.goal.toLowerCase())}</span></div>`;
+  if (!R.picks.length){
+    $("out").innerHTML = where + `<div class="card empty">${art("pulse","art").replace('class="art"','class="art" style="width:110px;margin:0 auto;background:#e3ecd9"')}
+      <h3>Nothing is likely to thrive with this much water</h3>
+      <p>Starting in ${mName(ST.start, true)} on ${ST.water === "rain" ? "rain alone" : "this much watering"}, every crop we checked fails its water or temperature test in most years. Try <b>more watering</b>, or a start closer to the monsoon (June).</p></div>`;
+    return;
+  }
+  const [top, ...rest] = R.picks, also = rest.slice(0,2), more = rest.slice(2);
+  const list = (arr, cls, mark) => arr.length ? `<ul class="${cls}">${arr.map(x => `<li><i>${mark}</i><span>${esc(x)}</span></li>`).join("")}</ul>` : `<div class="muted" style="font-size:14px">Nothing to flag.</div>`;
+  let h = where;
+  h += `<section class="card top">
+    <span class="badge">Your best match</span>
+    ${art(top.group)}
+    <div>
+      <h3>${esc(top.crop)}</h3><div class="common">${esc(sub(top))}</div>
+      <div class="when">
+        <div><small>Sow in</small><b>${mName(top.sow, true)}</b></div>
+        <div><small>Harvest</small><b>${mName(top.harvest, true)}</b></div>
+        <div><small>Takes</small><b>${top.months} months</b></div>
+      </div>
+      ${tags(top)}
+      <div class="lists"><div><h4>Why it suits you</h4>${list(top.why, "yes", "✓")}</div><div><h4>Watch out for</h4>${list(top.watch, "no", "!")}</div></div>
+    </div></section>`;
+  if (also.length) h += `<section><h3 class="s" style="font-family:var(--serif);font-size:22px;margin-bottom:12px">Also good for you</h3><div class="also">${also.map(p => `
+    <div class="card mini">${art(p.group)}<div><h3>${esc(p.crop)}</h3><div class="common">${esc(sub(p))}</div>
+      <div class="line">Sow <b>${mName(p.sow)}</b> → harvest <b>${mName(p.harvest)}</b> · ${p.months} months</div>
+      ${p.why[0] ? `<div class="line">✓ ${esc(p.why[0])}</div>` : ""}${p.watch[0] ? `<div class="line" style="color:#8a3d14">! ${esc(p.watch[0])}</div>` : ""}
+      ${tags(p)}</div></div>`).join("")}</div></section>`;
+
+  // calendar
+  const months = R.forecast.map(f => f.date), top3 = R.picks.slice(0,3);
+  h += `<section class="card sec"><h3 class="s">Your growing calendar</h3><p class="s">When to sow and when to expect a harvest, for your top picks.</p>
+    <div class="cal" style="grid-template-columns:150px repeat(${months.length},1fr)">
+      <div></div>${months.map(m => `<div class="hd">${mName(m)}</div>`).join("")}
+      ${top3.map(p => { const a = months.indexOf(p.sow), b = months.indexOf(p.harvest);
+        return `<div class="nm">${icon(p.group)}${esc(p.crop)}</div>` + months.map((m,i) => {
+          if (i < a || i > b) return `<div class="cell vline"></div>`;
+          const c = ["grow", i===a ? "first" : "", i===b ? "last" : ""].join(" ");
+          return `<div class="cell vline"><div class="${c}" title="${i===a?"Sow":i===b?"Harvest":"Growing"}"></div></div>`; }).join(""); }).join("")}
+    </div>
+    <div class="key"><span><i style="background:var(--clay)"></i>Sow</span><span><i style="background:var(--leaf-2)"></i>Growing</span><span><i style="background:var(--sun)"></i>Harvest</span></div></section>`;
+
+  // season ahead
+  const mx = Math.max(...R.forecast.map(f => f.rain_mm), 1);
+  h += `<section class="card sec"><h3 class="s">The season ahead</h3><p class="s">Typical rainfall and temperature for your district in each month, from past years' patterns.</p>
+    <div class="season">${R.forecast.map(f => `<div class="mo"><div class="m">${f.month}</div>
+      <div class="bar"><i style="height:${Math.max(3, f.rain_mm/mx*70)}px"></i></div>
+      <div class="r tnum">${Math.round(f.rain_mm)} mm</div><div class="tp tnum">${Math.round(f.temp_c)}°C</div></div>`).join("")}</div></section>`;
+
+  if (more.length) h += `<section class="card sec"><h3 class="s">More options</h3><p class="s">Other crops that pass the tests, ordered by how well they match your goal.</p>
+    <div class="more">${more.map((p,i) => `<div class="it" ${i >= 6 ? 'data-x hidden' : ""}>${icon(p.group)}<div><b>${esc(p.crop)}</b><small>${sub(p) ? esc(sub(p)) + " · " : ""}sow ${mName(p.sow)}, ${p.months} months</small></div>
+      <div class="wn"><span class="tag t-water" style="font-size:12px">${esc(p.thirst)}</span></div>
+      <div><div class="meter" title="Match ${Math.round(p.match*100)}%"><i style="width:${Math.round(p.match*100)}%"></i></div><small class="muted" style="font-size:12px">${Math.round(p.match*100)}% match</small></div></div>`).join("")}</div>${more.length > 6 ? `<button class="btn ghost" id="showAll" style="margin-top:14px">Show all ${more.length} options</button>` : ""}</section>`;
+
+  h += `<p class="fine">How this works: we test every crop against the water and temperature it needs in 100 possible versions of the coming season, then rank the crops that pass by your goal. Crop needs and nutrition scores are early estimates and are still being checked against ICAR and NIN data.</p>`;
+  $("out").innerHTML = h;
+  const sa = $("showAll"); if (sa) sa.onclick = () => { document.querySelectorAll(".more [data-x]").forEach(e => e.hidden = false); sa.remove(); };
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+weather_model,scorer,crop,sow,p_feasible,exp_score,meets_threshold,temp_MAE,precip_MAE,precip_cov80
+linear_trend,rule_based,Sunflower,2026-11,1.0,0.83,True,0.0,0.0,
+linear_trend,ml_yield,Sunflower,2027-02,1.0,0.834,True,0.0,0.0,
+ar_trend,rule_based,Sunflower,2026-11,1.0,0.83,True,0.0,0.0,1.0
+ar_trend,ml_yield,Sunflower,2027-02,1.0,0.834,True,0.0,0.0,1.0
+bootstrap,rule_based,Sunflower,2026-11,1.0,0.83,True,0.0,0.0,1.0
+bootstrap,ml_yield,Sunflower,2027-02,1.0,0.834,True,0.0,0.0,1.0

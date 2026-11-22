@@ -1,0 +1,60 @@
+/* KrishiSetu shared design system: warm, earthy, plain. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap");
+
+:root{
+  --cream:#f7f1e6; --paper:#fffdf8; --paper-2:#f2ead9;
+  --ink:#2a2418; --ink-2:#6b6152; --ink-3:#9a8f7c;
+  --line:#e8dfcd; --line-2:#d9ccb2;
+  --leaf:#2f5d3a; --leaf-2:#3f7a4c; --leaf-soft:#e3ecd9;
+  --clay:#c2602e; --clay-soft:#f6e2d3;
+  --sun:#e0a526; --sun-soft:#fbefcf;
+  --sky:#4f86b5; --sky-soft:#dde9f3;
+  --berry:#a3405a; --berry-soft:#f3dde3;
+  --shadow:0 1px 2px rgba(60,45,20,.06), 0 8px 24px rgba(60,45,20,.07);
+  --serif:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:"Inter",ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-family:var(--sans); font-size:15px; color:var(--ink); background:var(--cream);
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
+a{color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* nav */
+.nav{display:flex;align-items:center;gap:28px;padding:18px 40px;max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-size:21px;font-weight:700;color:var(--leaf)}
+.brand svg{width:30px;height:30px}
+.nav .links{display:flex;gap:6px;margin-left:auto}
+.nav .links a{text-decoration:none;font-weight:500;font-size:14px;color:var(--ink-2);padding:8px 14px;border-radius:999px}
+.nav .links a:hover{background:var(--paper-2)}
+.nav .links a.on{background:var(--leaf);color:#fff}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px 60px}
+.demo-note{max-width:1240px;margin:0 auto 6px;padding:0 40px}
+.demo-note div{background:var(--sun-soft);color:#6b4a00;border-radius:12px;padding:10px 16px;font-size:13.5px}
+
+.card{background:var(--paper);border-radius:20px;box-shadow:var(--shadow);padding:24px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--clay)}
+.muted{color:var(--ink-3)}
+
+/* controls */
+select{appearance:none;font:inherit;font-size:15px;color:var(--ink);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b6152' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+  border:1.5px solid var(--line-2);border-radius:12px;padding:11px 38px 11px 14px;width:100%;cursor:pointer}
+select:focus,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;background:var(--leaf);color:#fff}
+.btn.ghost{background:transparent;color:var(--leaf);box-shadow:inset 0 0 0 1.5px var(--leaf)}
+.btn:disabled{opacity:.55;cursor:wait}
+
+.footer{max-width:1240px;margin:0 auto;padding:24px 40px 40px;color:var(--ink-3);font-size:13px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#f7f1e6;font-size:12.5px;padding:8px 10px;border-radius:8px;line-height:1.45;opacity:0;transition:opacity .08s;z-index:20;max-width:270px}
+#tip b{color:#fff}
+
+@media (max-width:760px){
+  .nav{padding:14px 18px;gap:12px}.nav .links a{padding:7px 10px;font-size:13px}
+  .wrap,.demo-note,.footer{padding-left:18px;padding-right:18px}
+  .brand span{display:none}
+}
+[hidden]{display:none!important}

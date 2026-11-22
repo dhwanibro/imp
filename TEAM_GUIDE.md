@@ -8,7 +8,7 @@ Contents
 3. The flow, end to end
 4. The data
 5. Weather models (3)
-6. Crop scorers (2) and the fake crop conditions
+6. Crop scorers (3) and the fake crop conditions
 7. Turning many forecasts into one recommendation
 8. Outputs and column dictionary
 9. How to extend it
@@ -38,13 +38,14 @@ It is a **modular baseline**. Weather models and crop scorers are plug-ins: you 
 | | `bootstrap` | The line plus the wobble of a randomly chosen real past year. Gives many possible futures that keep real correlations. |
 | Crop scorer | `rule_based` | Baseline. Water rule, temperature, humidity, wind, local history. |
 | | `ml_yield` | Same rules, plus a trained model that predicts how well the crop should yield under the forecast weather. |
+| | `economic` | Same rules, plus an MSP stage: favours crops whose announced MSP sits well above their projected cost of cultivation (C2). |
 
 ---
 
 ## 2. Quick start
 
 ```bash
-pip install kagglehub pandas numpy scikit-learn
+pip install kagglehub pandas numpy scikit-learn openpyxl
 
 python tests/test_smoke.py                   # sanity check, uses fake data, takes seconds
 
@@ -63,6 +64,8 @@ python crop_reco.py --csv path/to/file.csv   # skip the Kaggle download
 | `--horizon` | 8 | Months to forecast. |
 | `--irrigation` | 350 | Irrigation water assumed available per crop season, in mm. A placeholder; see FAQ. |
 | `--precip-unit` | auto | `mm_day`, `mm_month` or `mm_season`. Overrides the unit guess. |
+| `--msp-file` | `IMP MSP Datasheet.xlsx` in `imp/` | MSP datasheet (.xlsx or .csv) for the `economic` scorer. |
+| `--msp-year` | latest in the sheet | MSP marketing year to use, e.g. `2025-26`. |
 | `--weather-model` | `linear_trend` | See Section 5. |
 | `--scorer` | `rule_based` | See Section 6. |
 | `--samples` | 100 | How many possible futures to draw (probabilistic models only). |
@@ -292,6 +295,27 @@ It is trained on older years and tested on the last 3. `baseline_mae` is the err
 
 Also remember it learns **associations**, not causes, and it is only as good as the weather columns in the data, which are season-level averages.
 
+### 6.4 `economic` (MSP stage)
+
+The economic ranking stage from the project brief, using `IMP MSP Datasheet.xlsx` (loaded by `krishi/msp.py`). Feasibility is still decided only by the water and temperature rules; this stage only **re-ranks** the options.
+
+```
+margin_c2  = announced MSP / projected C2 cost - 1          (per quintal, unit-free)
+econ_score = clip(margin_c2 / 0.30, 0, 1)                   (an MSP 30% above cost = best)
+score      = rule_based_score x (0.6 + 0.4 x econ_score)
+```
+
+The weight (0.4) and the 30% cap are class constants in `scoring/economic.py`. The base scorer is a parameter, so `EconomicScorer(base="ml_yield")` puts the same stage on top of the ML scorer.
+
+How the sheet is used, and what to watch:
+
+- **Data sheet.** The numbers are on `Sheet1` (found by its "Announced MSP" column); `Sheet2` only defines which costs A2, A2+FL and C2 include. The latest year (2026-27) is used by default.
+- **One row per crop.** Variety rows are collapsed to the base variety (lowest MSP): Paddy Common, Jowar Hybrid, Cotton Medium staple. Nigerseed has no model crop and is ignored.
+- **C2, not A2+FL.** MSP is set at about 150% of A2+FL for almost every crop, so that ratio carries no information. C2 (the full cost) is what differentiates crops.
+- **Rabi crops are missing.** The sheet is kharif-only. Wheat, Gram and Mustard have no MSP, and Potato and Onion have none at all. They get the **median** econ_score of the priced crops (no bonus, no penalty) and are flagged `msp_known = False`. Appending rabi rows to the sheet (named Wheat, Gram, Rapeseed & Mustard) fixes this with no code change.
+- **Per quintal, not per hectare.** The margin ignores yield (q/ha), so it is not rupees per hectare. MSP is also a floor price that is only procured at scale for some crops.
+- With no MSP file, `--scorer economic` stops with a clear message and `--compare` skips that scorer.
+
 ---
 
 ## 7. Turning many forecasts into one recommendation
@@ -350,6 +374,7 @@ Printed to the terminal and saved to `output/`:
 | `yield_prior` | 0 to 1; historical (rule_based) or ML-predicted (ml_yield); 0.5 = national average |
 | `exp_score` | Expected score, counting infeasible futures as 0 |
 | `score_p10` | Bad-year score |
+| `msp_known`, `msp_rs_q`, `margin_pct` | (`economic` scorer only) whether the crop has an MSP row, its announced MSP in Rs/quintal, and MSP over C2 cost in % |
 
 ---
 
@@ -387,7 +412,7 @@ Ideas worth trying: use real monthly climatology or IMD seasonal outlooks; ENSO/
 
 Implement `fit(ctx)` and `evaluate(forecast)`; return a table with at least the columns `crop, sow, harvest, season_rain_mm, water_need_mm, water_ok, temp_score, grown_in, yield_prior, score, feasible` (the rule-based scorer returns more). Register with `@SCORERS.register("name")` and import it in `krishi/scoring/__init__.py`. To reuse the hard validation, build on `RuleBasedScorer` like `MLYieldScorer` does.
 
-Ideas: a soil-suitability filter using `soil_type` and N, P, K; a crop-coefficient water balance instead of the flat 0.8 x rain rule; an economic stage ranking feasible crops by expected profit (MSP, cost of cultivation).
+Ideas: a soil-suitability filter using `soil_type` and N, P, K; a crop-coefficient water balance instead of the flat 0.8 x rain rule; per-hectare profit (needs yield in q/ha) on top of the MSP margin from Section 6.4.
 
 ### 9.3 Replace the fake crop conditions
 
@@ -413,6 +438,7 @@ Write a function that returns a DataFrame with the same columns as `generate_cro
 - **Nothing validates that recommendations are agronomically right.** The backtest only checks weather. There is no comparison with what farmers or agronomists actually plant.
 - **The ideal crop conditions are synthetic**, so every recommendation is only as meaningful as those placeholders.
 - **`ml_yield` has no demonstrated skill yet** (see Section 6.3).
+- **`economic` is verified on mock crop data only** (the smoke tests, plus a run on the real MSP sheet with mock weather and yields). It is not yet run on the Kaggle data, and the MSP sheet has no rabi crops (Section 6.4).
 - **Data age.** If the dataset's last year is far before the forecast date, the weather models extrapolate across the gap. The probabilistic ones widen their uncertainty accordingly; the baseline does not.
 
 ---
@@ -470,12 +496,14 @@ imp/
   crop_reco.py            entry point
   README.md               short quick start
   TEAM_GUIDE.md           this document
+  IMP MSP Datasheet.xlsx  MSP and cost-of-cultivation data for the economic scorer
   CODE_WALKTHROUGH.md     line-by-line notes on the ORIGINAL single script (legacy/)
   legacy/crop_reco_v1.py  the original baseline, kept for reference and as a test oracle
   krishi/
     config.py             constants: season mappings, variable names
     data.py               load and clean the dataset; unit guess; region choice
     units.py              rainfall unit conversion
+    msp.py                loads the MSP datasheet, maps it to model crops
     registry.py           plug-in registries (WEATHER_MODELS, SCORERS)
     crops.py              fake crop conditions; crop-name matching; yield priors
     pipeline.py           builds the contexts; forecast bands
@@ -489,6 +517,7 @@ imp/
       scorer.py           interface
       rule_based.py       scorer 1 (baseline)
       ml_yield.py         scorer 2
+      economic.py         scorer 3 (MSP stage)
       aggregate.py        probabilities and risk-aware ranking
   tests/
     mock_data.py          synthetic dataset with the real schema

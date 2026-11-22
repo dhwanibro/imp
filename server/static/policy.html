@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KrishiSetu · District planning dashboard</title>
+<link rel="stylesheet" href="/static/krishi.css">
+<style>
+:root{
+  --page:var(--cream); --surface:var(--paper); --surface-2:var(--paper-2);
+  --ink-2:#6b6152; --muted:#9a8f7c;
+  --grid:#ece4d3; --axis:#d9ccb2; --ring:transparent;
+  --brand:var(--leaf); --s1:#2a78d6; --s2:#eb6834;
+  --good:#0ca30c; --good-ink:#2f5d3a; --warn:#fab219; --warn-ink:#7a5300; --crit:#d03b3b;
+  --r:20px; font-size:14px;
+}
+*{box-sizing:border-box}
+body{margin:0}
+.tnum{font-variant-numeric:tabular-nums}
+.demo{max-width:1400px;margin:0 auto 4px;padding:0 40px}.demo>div{background:var(--sun-soft);color:#6b4a00;border-radius:12px;padding:10px 16px;font-size:13.5px}
+.demo b{font-weight:600}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:24px;padding:8px 40px 40px;align-items:start;max-width:1400px;margin:0 auto}
+.pagehead{max-width:1400px;margin:0 auto;padding:6px 40px 18px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.pagehead h1{font-size:36px}
+.pagehead .src{margin-left:auto;font-size:12.5px;color:var(--muted)}
+aside{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;position:sticky;top:16px}
+aside h3{font-family:var(--sans);margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.field{margin-bottom:13px}
+.field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:5px}
+.field label output{color:var(--ink);font-weight:600}
+input[type=month]{width:100%;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--paper);font:inherit;color:var(--ink)}
+aside select{font-size:14px;padding:9px 34px 9px 12px}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.btns{display:flex;gap:8px;margin-top:16px}
+button{font:inherit;border-radius:999px;padding:10px 14px;cursor:pointer;border:1.5px solid var(--brand)}
+button.primary{background:var(--brand);color:#fff;flex:1;font-weight:600}
+button.ghost{background:#fff;color:var(--brand)}
+button:disabled{opacity:.55;cursor:wait}
+main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px}
+.card h2{margin:0 0 4px;font-size:21px}
+.card .sub{color:var(--ink-2);font-size:12.5px;margin-bottom:12px}
+.hero{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:14px}
+.reco .label{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.reco .crop{font-family:var(--serif);font-size:38px;font-weight:600;margin:4px 0 2px}
+.reco .when{color:var(--ink-2);font-size:13.5px}
+.reco .kv{display:flex;gap:22px;margin-top:12px}
+.kv div{font-size:12px;color:var(--ink-2)} .kv b{display:block;font-size:18px;color:var(--ink)}
+.tile .n{font-family:var(--serif);font-size:40px;font-weight:600;margin-top:8px}
+.tile .t{font-size:12.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge .ic{width:15px;height:15px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;color:#fff}
+.b-recommended{background:#e3f3e3;color:var(--good-ink)} .b-recommended .ic{background:var(--good)}
+.b-conditional{background:#fff2d1;color:var(--warn-ink)} .b-conditional .ic{background:var(--warn);color:#0b0b0b}
+.b-discouraged{background:#fbe4e4;color:#8f1f1f} .b-discouraged .ic{background:var(--crit)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart{width:100%;display:block;overflow:visible}
+.chart text{font-size:11px;fill:var(--muted)}
+.chart .lab{fill:var(--ink-2)}
+.metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{font-size:12px;background:var(--surface-2);border-radius:6px;padding:4px 8px;color:var(--ink-2)}
+.pill b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{padding:6px 12px;font-size:12.5px;border-color:var(--axis);background:#fff;color:var(--ink-2)}
+.tabs button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--axis);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td.num,th.num{text-align:right}
+tr.crow{cursor:pointer} tr.crow:hover td{background:#faf5ea}
+.bar{display:inline-block;width:60px;height:6px;background:var(--grid);border-radius:3px;vertical-align:middle;margin-left:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--s1);border-radius:3px}
+.conds{display:flex;flex-direction:column;gap:3px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip.long{white-space:normal}
+.chip{font-size:11.5px;background:var(--paper-2);color:var(--ink-2);border-radius:5px;padding:2px 7px;white-space:nowrap;cursor:help}
+.cond{font-size:12px;color:var(--ink-2)}
+.cond:before{content:"• ";color:var(--muted)}
+.lever{font-size:11.5px;color:var(--muted);margin-left:10px}
+.heat{overflow-x:auto}
+.heat table td{padding:0;border:0}
+.heat .cell{width:100%;min-width:46px;height:26px;border-radius:4px;border:2px solid var(--surface)}
+.heat .rowlab{padding:0 10px 0 0;font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
+.heat th{border:0;text-align:center;padding:4px 0}
+.heat .nf{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,#e6e5df 4px 6px)}
+.heat .best{outline:2px solid var(--ink);outline-offset:-2px}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);margin-top:10px;flex-wrap:wrap}
+.legend .ramp{width:140px;height:10px;border-radius:3px;background:linear-gradient(90deg,#cde2fb,#86b6ef,#3987e5,#256abf,#184f95,#0d366b)}
+.legend .sw{width:14px;height:10px;border-radius:3px}
+.levers li{margin-bottom:10px} .levers .crops{color:var(--ink-2);font-size:12.5px}
+.levers{padding-left:18px;margin:0}
+.note{font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.note li{margin-bottom:4px}
+.warnline{color:#8f1f1f}
+#errBox:empty{display:none}
+.err{background:#fbe4e4;color:#8f1f1f;border-radius:8px;padding:10px 12px;font-size:13px}
+.loading{opacity:.5;pointer-events:none;transition:opacity .15s}
+details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
+.muted{color:var(--muted)}
+@media (max-width:1100px){.layout{grid-template-columns:1fr;padding:8px 18px 30px}.pagehead,.demo{padding-left:18px;padding-right:18px}aside{position:static}.hero{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="nav" style="max-width:1400px">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
+  <div class="links"><a href="/grow">For growers</a><a href="/policy" class="on">For policymakers</a></div>
+</nav>
+<div class="demo" id="demo" hidden><div><b>Demo data.</b> The real Kaggle dataset could not be loaded, so these results come from the synthetic test dataset. Do not quote them.</div></div>
+<div class="pagehead"><div><div class="eyebrow">District planning</div><h1 style="margin-top:6px">Pre-sowing crop advisory</h1></div><div class="src" id="src">Loading data…</div></div>
+
+<div class="layout">
+<aside>
+  <h3>Scenario</h3>
+  <div class="field"><label for="state">State</label><select id="state"></select></div>
+  <div class="field"><label for="district">District</label><select id="district"></select></div>
+  <div class="field"><label for="start">First forecast month</label><input type="month" id="start"></div>
+  <div class="field"><label for="horizon">Horizon <output id="horizonV"></output></label><input type="range" id="horizon" min="4" max="12" step="1"></div>
+  <div class="field"><label for="irrigation">Irrigation per season <output id="irrigationV"></output></label>
+    <input type="range" id="irrigation" min="0" max="1200" step="25">
+    <div class="hint">Water assumed available on top of rain. A placeholder until block-level groundwater data is added.</div></div>
+  <h3 style="margin-top:20px">Model</h3>
+  <div class="field"><label for="weather_model">Weather model</label><select id="weather_model"></select><div class="hint" id="wmHint"></div></div>
+  <div class="field"><label for="scorer">Crop scorer</label><select id="scorer"></select><div class="hint" id="scHint"></div></div>
+  <div class="field" id="samplesF"><label for="samples">Weather futures <output id="samplesV"></output></label><input type="range" id="samples" min="20" max="300" step="10"></div>
+  <div class="field"><label for="min_prob">Min. feasibility to recommend <output id="min_probV"></output></label><input type="range" id="min_prob" min="0.3" max="0.95" step="0.05"></div>
+  <div class="btns"><button class="primary" id="runBtn">Run</button><button class="ghost" id="cmpBtn" title="Run every weather model × scorer">Compare models</button></div>
+</aside>
+
+<main id="main">
+  <div id="errBox"></div>
+  <section class="hero">
+    <div class="card reco" id="reco"><div class="label">Recommendation</div><div class="crop">—</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-recommended"><span class="ic">✓</span>Recommended</span></div><div class="n tnum" id="nRec">–</div><div class="t">crops</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-conditional"><span class="ic">!</span>With conditions</span></div><div class="n tnum" id="nCon">–</div><div class="t">crops</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-discouraged"><span class="ic">✕</span>Discouraged</span></div><div class="n tnum" id="nDis">–</div><div class="t">crops</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Crop shortlist</h2>
+    <div class="sub">Best sowing month for each crop, grouped into the three advisory tiers. Click a row for the full scoring detail.</div>
+    <div class="tabs" id="tabs"></div>
+    <div id="shortlist" style="overflow-x:auto"></div>
+  </section>
+
+  <section class="card">
+    <h2>Weather outlook</h2>
+    <div class="sub" id="wxSub"></div>
+    <div class="grid2">
+      <div><div class="note"><b>Rainfall</b> (mm / month)</div><svg class="chart" id="rainChart" height="210"></svg></div>
+      <div><div class="note"><b>Temperature</b> (°C)</div><svg class="chart" id="tempChart" height="210"></svg></div>
+    </div>
+    <div class="metrics" id="btBox"></div>
+  </section>
+
+  <section class="card">
+    <h2>Sowing calendar</h2>
+    <div class="sub">Expected score for every crop × sowing month. Hatched cells are below the feasibility threshold; the outlined cell is the recommendation.</div>
+    <div class="heat" id="heat"></div>
+    <div class="legend"><span>Expected score</span><span>0</span><span class="ramp"></span><span id="heatMax">1</span><span class="sw nf" style="margin-left:14px"></span><span>below threshold</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Policy levers needed</h2>
+    <div class="sub">What the state would need to put in place for the "with conditions" crops to become viable. Feeds Deliverable 2 (advisory brief).</div>
+    <div id="levers"></div>
+  </section>
+
+  <section class="card" id="cmpCard" hidden>
+    <h2>Model comparison</h2>
+    <div class="sub">Every weather model × scorer for this district. Backtest MAE in dataset units; cov80 should sit near 0.80.</div>
+    <div id="cmp" style="overflow-x:auto"></div>
+  </section>
+
+  <section class="card">
+    <h2>Read before quoting</h2>
+    <ul class="note" id="caveats"></ul>
+    <details><summary>How the tiers are assigned</summary><div class="note" id="tierRules" style="margin-top:8px"></div></details>
+  </section>
+</main>
+</div>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WM_HINT = {
+  linear_trend: "Straight-line trend per season. One future, no uncertainty.",
+  ar_trend: "Trend + year-to-year wobble (AR1). Many sampled futures.",
+  bootstrap: "Trend + resampled real past years. Keeps rain/temperature together.",
+};
+const SC_HINT = {
+  rule_based: "Water & temperature rules, humidity, wind, local history, yield history.",
+  ml_yield: "Rules + gradient-boosting yield model. Trust only if it beats the baseline.",
+  economic: "Rules + MSP margin over C2 cost (MSP datasheet).",
+};
+const TIER = {
+  recommended: ["b-recommended","✓","Recommended"],
+  conditional: ["b-conditional","!","With conditions"],
+  discouraged: ["b-discouraged","✕","Discouraged"],
+};
+const SHORT = {weather_risk:"Weather risk", irrigation:"Needs irrigation", not_local:"Not grown locally",
+  temp:"Marginal temperature", no_msp:"No MSP", thin_margin:"Thin MSP margin", low_score:"Moderate score"};
+let META = null, LAST = null, TAB = "all";
+
+const fmtMonth = ym => { if(!ym) return "–"; const [y,m] = ym.split("-"); return `${MONTHS[+m-1]} ${y}`; };
+const pct = x => x==null ? "–" : `${Math.round(x*100)}%`;
+const f2 = x => x==null ? "–" : (+x).toFixed(2);
+const title = s => (s||"").replace(/\b\w/g, c => c.toUpperCase());
+const badge = t => { const [c,i,l] = TIER[t]; return `<span class="badge ${c}"><span class="ic">${i}</span>${l}</span>`; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- tooltip ----------
+const tip = $("tip");
+function showTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e){ const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip(){ tip.style.opacity = 0; }
+
+// ---------- api ----------
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || `${r.status} ${r.statusText}`);
+  return j;
+}
+
+function params(){
+  return {
+    state: $("state").value, district: $("district").value, start: $("start").value,
+    horizon: +$("horizon").value, irrigation: +$("irrigation").value,
+    weather_model: $("weather_model").value, scorer: $("scorer").value,
+    samples: +$("samples").value, min_prob: +$("min_prob").value,
+  };
+}
+
+// ---------- init ----------
+async function init(){
+  try { META = await api("/api/meta"); } catch(e){ $("errBox").innerHTML = `<div class="err">Could not reach the server: ${esc(e.message)}</div>`; return; }
+  $("src").textContent = `${META.source} · ${META.rows.toLocaleString()} rows · ${META.years[0]}–${META.years[1]}`;
+  $("demo").hidden = !META.demo;
+  const d = META.defaults;
+  $("state").innerHTML = Object.keys(META.regions).map(s => `<option value="${esc(s)}">${esc(title(s))}</option>`).join("");
+  $("state").value = META.default_region[0]; fillDistricts(); $("district").value = META.default_region[1];
+  $("start").value = d.start; $("horizon").value = d.horizon; $("irrigation").value = d.irrigation;
+  $("samples").value = d.samples; $("min_prob").value = d.min_prob;
+  $("weather_model").innerHTML = META.weather_models.map(m => `<option>${m}</option>`).join("");
+  $("scorer").innerHTML = META.scorers.filter(s => s !== "economic" || META.msp_available).map(m => `<option>${m}</option>`).join("");
+  $("weather_model").value = d.weather_model; $("scorer").value = d.scorer;
+  $("state").onchange = fillDistricts;
+  ["horizon","irrigation","samples","min_prob","weather_model","scorer"].forEach(k => $(k).addEventListener("input", syncLabels));
+  syncLabels();
+  $("runBtn").onclick = run; $("cmpBtn").onclick = compare;
+  renderTierRules();
+  run();
+}
+function fillDistricts(){
+  $("district").innerHTML = META.regions[$("state").value].map(x => `<option value="${esc(x)}">${esc(title(x))}</option>`).join("");
+}
+function syncLabels(){
+  $("horizonV").textContent = `${$("horizon").value} months`;
+  $("irrigationV").textContent = `${$("irrigation").value} mm`;
+  $("samplesV").textContent = $("samples").value;
+  $("min_probV").textContent = pct(+$("min_prob").value);
+  $("wmHint").textContent = WM_HINT[$("weather_model").value] || "";
+  $("scHint").textContent = SC_HINT[$("scorer").value] || "";
+  $("samplesF").style.display = $("weather_model").value === "linear_trend" ? "none" : "";
+}
+
+async function run(){
+  busy(true);
+  try { LAST = await api("/api/run", params()); render(LAST); $("errBox").innerHTML = ""; }
+  catch(e){ $("errBox").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  busy(false);
+}
+async function compare(){
+  busy(true); $("cmpCard").hidden = false; $("cmp").innerHTML = `<div class="muted">Running 3 × ${META.scorers.length} combinations…</div>`;
+  try { renderCompare(await api("/api/compare", params())); $("cmpCard").scrollIntoView({behavior:"smooth"}); }
+  catch(e){ $("cmp").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  busy(false);
+}
+function busy(b){ $("runBtn").disabled = $("cmpBtn").disabled = b; $("runBtn").textContent = b ? "Running…" : "Run"; $("main").classList.toggle("loading", b); }
+
+// ---------- render ----------
+function render(R){
+  const b = R.best, sl = R.shortlist;
+  const bTier = (R.options.find(o => o.crop === b.crop && o.sow === b.sow) || {}).tier;
+  $("reco").innerHTML = `
+    <div class="label">Recommendation · ${esc(title(R.region.district))}, ${esc(title(R.region.state))}</div>
+    <div class="crop">${esc(b.crop)}</div>
+    <div class="when">Sow ${fmtMonth(b.sow)} → harvest ${fmtMonth(b.harvest)} ${bTier ? "&nbsp;" + badge(bTier) : ""}</div>
+    <div class="kv tnum">
+      <div>P(feasible)<b>${pct(b.p_feasible)}</b></div>
+      <div>Expected score<b>${f2(b.exp_score)}</b></div>
+      <div>Bad-year score<b>${f2(b.score_p10)}</b></div>
+      ${b.margin_pct != null ? `<div>MSP over C2<b>${Math.round(b.margin_pct)}%</b></div>` : ""}
+    </div>
+    ${b.meets_threshold ? "" : `<div class="hint warnline" style="margin-top:8px">Nothing reaches the feasibility threshold. This is the best of a bad lot. Try more irrigation or a longer horizon.</div>`}
+    ${R.region.matched_request ? "" : `<div class="hint warnline">Requested district not found; showing the busiest district instead.</div>`}`;
+  const n = t => sl.filter(r => r.tier === t).length;
+  $("nRec").textContent = n("recommended"); $("nCon").textContent = n("conditional"); $("nDis").textContent = n("discouraged");
+  renderTabs(); renderShortlist(); renderWeather(R); renderHeat(R); renderLevers(R); renderCaveats(R);
+}
+
+function renderTabs(){
+  const sl = LAST.shortlist;
+  const tabs = [["all","All",sl.length],["recommended","Recommended"],["conditional","With conditions"],["discouraged","Discouraged"]]
+    .map(([k,l,c]) => [k,l,c ?? sl.filter(r => r.tier === k).length]);
+  $("tabs").innerHTML = tabs.map(([k,l,c]) => `<button data-k="${k}" class="${TAB===k?"on":""}">${l} · ${c}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { TAB = b.dataset.k; renderTabs(); renderShortlist(); });
+}
+
+function renderShortlist(){
+  const econ = LAST.model.scorer === "economic";
+  const rows = LAST.shortlist.filter(r => TAB === "all" || r.tier === TAB);
+  if (!rows.length){ $("shortlist").innerHTML = `<div class="muted note">No crops in this tier.</div>`; return; }
+  $("shortlist").innerHTML = `<table><thead><tr>
+    <th>Crop</th><th>Tier</th><th>Sow → harvest</th><th class="num">P(feasible)</th><th class="num">Exp. score</th>
+    <th class="num">Rain cover</th><th>Grown here</th>${econ ? `<th class="num">MSP margin</th>` : ""}<th>Conditions <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(hover for detail)</span></th></tr></thead><tbody>
+    ${rows.map((r,i) => `<tr class="crow" data-i="${i}">
+      <td><b>${esc(r.crop)}</b></td><td>${badge(r.tier)}</td>
+      <td class="tnum" style="white-space:nowrap">${fmtMonth(r.sow).replace(" 20"," ’")} → ${fmtMonth(r.harvest).replace(" 20"," ’")}</td>
+      <td class="num tnum">${pct(r.p_feasible)}<span class="bar"><i style="width:${r.p_feasible*100}%"></i></span></td>
+      <td class="num tnum">${f2(r.exp_score)}</td>
+      <td class="num tnum">${pct(r.rain_cover)}</td>
+      <td>${r.grown_in === "district" ? "District" : r.grown_in === "state" ? "State only" : "No"}</td>
+      ${econ ? `<td class="num tnum">${r.msp_known ? Math.round(r.margin_pct) + "%" : "<span class='muted'>no MSP</span>"}</td>` : ""}
+      <td><div class="chips">${r.conditions.length ? r.conditions.map(c => `<span class="chip${SHORT[c.code] ? "" : " long"}" title="${esc(c.text)}${c.lever ? " → " + esc(c.lever) : ""}">${esc(SHORT[c.code] || c.text)}</span>`).join("") : "<span class='muted'>None</span>"}</div></td>
+    </tr>`).join("")}</tbody></table>`;
+  $("shortlist").querySelectorAll("tr.crow").forEach(tr => tr.onclick = e => {
+    const r = rows[+tr.dataset.i];
+    const c = LAST.crop_conditions.find(x => x.crop === r.crop) || {};
+    showTip(e, `<b>${esc(r.crop)}</b>, sow ${fmtMonth(r.sow)}<br>
+      Window rain ${Math.round(r.season_rain_mm)} mm · need ${r.water_need_mm} mm<br>
+      P(water ok) ${pct(r.p_water_ok)} · temp score ${f2(r.temp_score)}<br>
+      Yield prior ${f2(r.yield_prior)} · bad-year ${f2(r.score_p10)}<br>
+      Ideal temp ${c.temp_opt_min}–${c.temp_opt_max} °C (placeholder)`);
+    setTimeout(() => document.addEventListener("click", hideTip, {once:true}), 0);
+  });
+}
+
+// ---------- weather charts (single series each; no dual axis) ----------
+function scaleLinear(d0,d1,r0,r1){ const k = (r1-r0)/((d1-d0)||1); return v => r0 + (v-d0)*k; }
+function niceMax(v){ if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v/p*2)/2*p; }
+function ticks(lo, hi, n=4){ const s = (hi-lo)/n; return Array.from({length:n+1}, (_,i) => lo + s*i); }
+
+function axes(svg, W, H, m, y, yt, labels, x){
+  let g = "";
+  yt.forEach(t => { g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>
+    <text x="${m.l-6}" y="${y(t)+3.5}" text-anchor="end" class="tnum">${Math.round(t*10)/10}</text>`; });
+  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--axis)"/>`;
+  labels.forEach((l,i) => { g += `<text x="${x(i)}" y="${H-m.b+15}" text-anchor="middle" class="lab">${l}</text>`; });
+  return g;
+}
+
+function renderWeather(R){
+  const fc = R.forecast, prob = R.model.probabilistic;
+  $("wxSub").textContent = `${R.model.weather} · ${prob ? `${R.model.samples} sampled futures, band = 10th–90th percentile` : "single deterministic forecast"} · seasons in data: ${R.model.seasons.join(", ")} · rainfall unit assumed: ${R.precip_mode}`;
+  const labels = fc.map(r => r.month);
+  // rainfall bars
+  { const svg = $("rainChart"), W = svg.clientWidth || 420, H = 210, m = {l:40,r:8,t:10,b:24};
+    const hi = niceMax(Math.max(...fc.map(r => prob ? r.rain_mm_p90 : r.rain_mm)));
+    const y = scaleLinear(0, hi, H-m.b, m.t), band = (W-m.l-m.r)/fc.length, x = i => m.l + band*(i+.5);
+    const bw = Math.min(28, band*.55);
+    let g = axes(svg, W, H, m, y, ticks(0,hi), labels, x);
+    fc.forEach((r,i) => {
+      const top = y(r.rain_mm), h = Math.max(0, H-m.b-top), rr = Math.min(4, h);
+      g += `<path d="M${x(i)-bw/2},${H-m.b} v${-(h-rr)} q0,${-rr} ${rr},${-rr} h${bw-2*rr} q${rr},0 ${rr},${rr} v${h-rr} z" fill="var(--s1)"/>`;
+      if (prob) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(r.rain_mm_p10)}" y2="${y(r.rain_mm_p90)}" stroke="var(--ink-2)" stroke-width="1.5"/>
+        <line x1="${x(i)-5}" x2="${x(i)+5}" y1="${y(r.rain_mm_p90)}" y2="${y(r.rain_mm_p90)}" stroke="var(--ink-2)" stroke-width="1.5"/>
+        <line x1="${x(i)-5}" x2="${x(i)+5}" y1="${y(r.rain_mm_p10)}" y2="${y(r.rain_mm_p10)}" stroke="var(--ink-2)" stroke-width="1.5"/>`;
+      g += `<rect x="${x(i)-band/2}" y="${m.t}" width="${band}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}"/>`;
+    });
+    svg.innerHTML = g;
+    svg.querySelectorAll("rect[data-i]").forEach(el => { const r = fc[+el.dataset.i];
+      el.onmousemove = e => showTip(e, `<b>${fmtMonth(r.date)}</b><br>Rain ${r.rain_mm} mm${prob ? `<br>Range ${r.rain_mm_p10}–${r.rain_mm_p90} mm` : ""}<br>Humidity ${r.humidity_pct ?? "–"}% · wind ${r.wind_speed ?? "–"}`);
+      el.onmouseleave = hideTip; });
+  }
+  // temperature line + band
+  { const svg = $("tempChart"), W = svg.clientWidth || 420, H = 210, m = {l:40,r:8,t:10,b:24};
+    const lo0 = Math.min(...fc.map(r => prob ? r.temp_c_p10 : r.temp_c)), hi0 = Math.max(...fc.map(r => prob ? r.temp_c_p90 : r.temp_c));
+    const lo = Math.floor(lo0 - 2), hi0b = Math.ceil(hi0 + 2), st0 = Math.max(1, Math.ceil((hi0b-lo)/4)), hi = lo + st0*Math.ceil((hi0b-lo)/st0);
+    const y = scaleLinear(lo, hi, H-m.b, m.t), step = (W-m.l-m.r)/fc.length, x = i => m.l + step*(i+.5);
+    const ts = []; const st = Math.max(1, Math.ceil((hi-lo)/4)); for (let t = lo; t <= hi; t += st) ts.push(t);
+    let g = axes(svg, W, H, m, y, ts, labels, x);
+    if (prob) g += `<path d="M${fc.map((r,i) => `${x(i)},${y(r.temp_c_p90)}`).join("L")}L${fc.slice().reverse().map((r,j) => `${x(fc.length-1-j)},${y(r.temp_c_p10)}`).join("L")}Z" fill="var(--s2)" opacity=".16"/>`;
+    g += `<path d="M${fc.map((r,i) => `${x(i)},${y(r.temp_c)}`).join("L")}" fill="none" stroke="var(--s2)" stroke-width="2"/>`;
+    fc.forEach((r,i) => g += `<circle cx="${x(i)}" cy="${y(r.temp_c)}" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`);
+    g += `<line id="tx" y1="${m.t}" y2="${H-m.b}" stroke="var(--axis)" opacity="0"/>`;
+    fc.forEach((r,i) => g += `<rect x="${x(i)-step/2}" y="${m.t}" width="${step}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}"/>`);
+    svg.innerHTML = g;
+    const cross = svg.querySelector("#tx");
+    svg.querySelectorAll("rect[data-i]").forEach(el => { const i = +el.dataset.i, r = fc[i];
+      el.onmousemove = e => { cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 1);
+        showTip(e, `<b>${fmtMonth(r.date)}</b><br>Temperature ${r.temp_c} °C${prob ? `<br>Range ${r.temp_c_p10}–${r.temp_c_p90} °C` : ""}`); };
+      el.onmouseleave = () => { hideTip(); cross.setAttribute("opacity", 0); }; });
+  }
+  const bt = R.backtest, pills = [];
+  if (bt.temp_MAE != null) pills.push(`Backtest temp MAE <b>${f2(bt.temp_MAE)}</b>`);
+  if (bt.precip_MAE != null) pills.push(`precip MAE <b>${f2(bt.precip_MAE)}</b>`);
+  if (bt.temp_cov80 != null) pills.push(`temp cov80 <b>${f2(bt.temp_cov80)}</b>`);
+  if (bt.precip_cov80 != null) pills.push(`precip cov80 <b>${f2(bt.precip_cov80)}</b>`);
+  if (!pills.length) pills.push("Backtest needs ≥ 9 years of history");
+  $("btBox").innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join("") + `<span class="pill">Last 3 years held out</span>`;
+}
+
+// ---------- heatmap ----------
+const RAMP = ["#cde2fb","#b7d3f6","#9ec5f4","#86b6ef","#6da7ec","#5598e7","#3987e5","#2a78d6","#256abf","#1c5cab","#184f95","#104281","#0d366b"];
+function renderHeat(R){
+  const minp = +$("min_prob").value;
+  const sows = [...new Set(R.forecast.map(r => r.date))];
+  const crops = R.shortlist.map(r => r.crop);
+  const by = {}; R.options.forEach(o => by[o.crop + "|" + o.sow] = o);
+  const mx = Math.max(0.01, ...R.options.map(o => o.exp_score));
+  $("heatMax").textContent = mx.toFixed(2);
+  const col = v => RAMP[Math.min(RAMP.length-1, Math.floor(v/mx*(RAMP.length-1)+1e-9))];
+  let h = `<table><thead><tr><th></th>${sows.map(s => `<th class="muted" style="font-weight:500">${fmtMonth(s).replace(" 20"," ’")}</th>`).join("")}</tr></thead><tbody>`;
+  crops.forEach(c => {
+    h += `<tr><td class="rowlab">${esc(c)}</td>` + sows.map(s => {
+      const o = by[c + "|" + s];
+      if (!o) return `<td><div class="cell" style="background:transparent"></div></td>`;
+      const best = o.crop === R.best.crop && o.sow === R.best.sow ? " best" : "";
+      const cls = o.p_feasible < minp ? "cell nf" : "cell";
+      const st = o.p_feasible < minp ? "" : `background:${col(o.exp_score)}`;
+      return `<td><div class="${cls}${best}" style="${st}" data-k="${esc(c)}|${s}"></div></td>`;
+    }).join("") + `</tr>`;
+  });
+  $("heat").innerHTML = h + `</tbody></table>`;
+  $("heat").querySelectorAll(".cell[data-k]").forEach(el => { const o = by[el.dataset.k];
+    el.onmousemove = e => showTip(e, `<b>${esc(o.crop)}</b>, sow ${fmtMonth(o.sow)} → ${fmtMonth(o.harvest)}<br>Expected score ${f2(o.exp_score)} · P(feasible) ${pct(o.p_feasible)}<br>${TIER[o.tier][2]}`);
+    el.onmouseleave = hideTip; });
+}
+
+// ---------- levers ----------
+function renderLevers(R){
+  const m = {};
+  R.shortlist.filter(r => r.tier === "conditional").forEach(r => r.conditions.forEach(c => {
+    if (!c.lever) return; (m[c.lever] ||= []).push(r.crop); }));
+  const items = Object.entries(m).sort((a,b) => b[1].length - a[1].length);
+  $("levers").innerHTML = items.length
+    ? `<ol class="levers">${items.map(([l,cs]) => `<li><b>${esc(l)}</b><div class="crops">Unlocks ${cs.length} crop${cs.length>1?"s":""}: ${cs.map(esc).join(", ")}</div></li>`).join("")}</ol>`
+    : `<div class="muted note">No conditional crops in this scenario.</div>`;
+}
+
+// ---------- caveats ----------
+function renderCaveats(R){
+  const c = [];
+  if (META.demo) c.push(`<span class="warnline"><b>Synthetic demo data.</b> Not real results.</span>`);
+  c.push(`Ideal crop conditions (water need, temperature ranges) are <b>synthetic placeholders</b> until replaced with ICAR/FAO data.`);
+  c.push(`Weather models are trend + historical variability, not real forecasts. The data has seasons, not months, so some months repeat.`);
+  c.push(`Rainfall unit assumed <b>${esc(R.precip_mode)}</b>. If this is wrong, water checks are wrong.`);
+  const ml = R.ml_metrics;
+  if (ml && ml.holdout_mae != null) {
+    const ok = ml.holdout_mae < ml.baseline_mae;
+    c.push(`<span class="${ok ? "" : "warnline"}">ML yield model: held-out MAE <b>${ml.holdout_mae}</b> vs baseline <b>${ml.baseline_mae}</b> (R² ${ml.holdout_r2}). ${ok ? "It beats the baseline." : "It does <b>not</b> beat the baseline, so do not trust its ranking."}</span>`);
+  }
+  if (R.msp) c.push(`${esc(R.msp)}. Unpriced crops get the median MSP score (no bonus, no penalty).`);
+  c.push(`Not modelled yet: the land-reallocation ceiling (price fall as arrivals rise) and block-level groundwater stress described in the proposal.`);
+  $("caveats").innerHTML = c.map(x => `<li>${x}</li>`).join("");
+}
+function renderTierRules(){
+  const T = META.tier_rules;
+  $("tierRules").innerHTML = `
+    <b>Discouraged</b>: P(feasible) below the slider threshold, or expected score below ${T.discourage_score}.<br>
+    <b>Recommended</b>: P(feasible) ≥ ${pct(T.recommend_p_feasible)}, expected score ≥ ${T.recommend_score}, and no conditions.<br>
+    <b>With conditions</b>: everything else. A condition is raised when P(feasible) &lt; ${pct(T.recommend_p_feasible)}, effective rain covers &lt; ${pct(T.rain_cover_ok)} of the water need, the crop isn't grown in the district, temperature score &lt; ${T.temp_marginal}, or (economic scorer) there is no MSP or the MSP margin over C2 is under ${T.thin_margin_pct}%.<br>
+    Thresholds live in <code>TIER_RULES</code> in <code>server/app.py</code>.`;
+}
+
+function renderCompare(C){
+  const rows = C.rows;
+  $("cmp").innerHTML = `<table><thead><tr><th>Weather model</th><th>Scorer</th><th>Pick</th><th>Sow</th><th class="num">P(feasible)</th><th class="num">Exp. score</th><th class="num">Temp MAE</th><th class="num">Precip MAE</th><th class="num">Precip cov80</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${r.weather_model}</td><td>${r.scorer}</td><td><b>${esc(r.crop)}</b>${r.meets_threshold ? "" : " <span class='muted'>(below threshold)</span>"}</td><td class="tnum">${fmtMonth(r.sow)}</td>
+      <td class="num tnum">${pct(r.p_feasible)}</td><td class="num tnum">${f2(r.exp_score)}</td><td class="num tnum">${f2(r.temp_MAE)}</td><td class="num tnum">${f2(r.precip_MAE)}</td><td class="num tnum">${f2(r.precip_cov80)}</td></tr>`).join("")}
+    </tbody></table>`;
+  const counts = {}; rows.forEach(r => counts[r.crop] = (counts[r.crop]||0) + 1);
+  $("cmp").innerHTML += `<div class="metrics">${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span class="pill"><b>${esc(k)}</b> picked by ${v} of ${rows.length}</span>`).join("")}</div>`;
+}
+
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => LAST && renderWeather(LAST), 150); });
+init();
+</script>
+</body>
+</html>
