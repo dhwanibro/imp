@@ -9,10 +9,11 @@ SEASONS = {"Kharif     ": (27, 6.0), "Rabi       ": (21, 1.0),
            "Whole Year ": (25, 3.0), "Summer     ": (31, 0.8)}
 
 
-def make_mock(path, seed=0, years=range(2000, 2016)):
+def make_mock(path, seed=0, years=range(2000, 2016), regions=None):
     rng = np.random.default_rng(seed)
     rows = []
-    for st, districts in [("Maharashtra", ["Pune", "Nashik"]), ("Punjab", ["Ludhiana"])]:
+    regions = regions or [("Maharashtra", ["Pune", "Nashik"]), ("Punjab", ["Ludhiana"])]
+    for st, districts in regions:
         for d in districts:
             soil = rng.choice(["Black", "Red", "Alluvial"])
             for y in years:

@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from krishi import pilot as PILOT
 from krishi.config import MSP_FILE
 from krishi.msp import MissingMSPError, msp_summary
 from krishi.pipeline import forecast_bands, prepare
@@ -56,6 +57,7 @@ LEVERS = {
     "no_msp": "Procurement centre or price support / market linkage",
     "thin_margin": "Input-cost support or credit at sowing",
     "low_score": "Agronomic review before promoting",
+    "measured_stress": "PMKSY micro-irrigation (Per Drop More Crop), prioritised in high-urgency command areas",
 }
 
 
@@ -87,7 +89,8 @@ def load_data(csv: str | None = None, demo: bool = False, msp_file: str | None =
     import tempfile
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
     from mock_data import make_mock
-    S.df = standardise(pd.read_csv(make_mock(Path(tempfile.mkdtemp()) / "mock.csv")))
+    regions = [("Maharashtra", ["Pune", "Nashik"]), ("Punjab", ["Ludhiana"]), ("Karnataka", ["Mandya"])]
+    S.df = standardise(pd.read_csv(make_mock(Path(tempfile.mkdtemp()) / "mock.csv", regions=regions)))
     S.source, S.demo = "Synthetic demo data (tests/mock_data.py) - NOT real", True
 
 
@@ -122,7 +125,9 @@ def _scorer(pkey, prep, name):
 def classify(r: dict, min_prob: float) -> dict:
     T = TIER_RULES
     need = r.get("water_need_mm") or np.nan
-    rain_cover = 0.8 * (r.get("season_rain_mm") or 0) / need if need else np.nan
+    sat = (r.get("sat_coverage") or 0) >= 1          # pilot district: window fully covered by satellite months
+    rain = r.get("sat_rain_mm") if sat else r.get("season_rain_mm")
+    rain_cover = 0.8 * (rain or 0) / need if need else np.nan
     conds = []
 
     if r["p_feasible"] < min_prob or r["exp_score"] < T["discourage_score"]:
@@ -134,12 +139,16 @@ def classify(r: dict, min_prob: float) -> dict:
         if r["exp_score"] < T["discourage_score"]:
             why.append(f"low expected score ({r['exp_score']:.2f})")
         return {"tier": "discouraged", "conditions": [{"code": "fail", "text": "; ".join(why).capitalize()}],
-                "rain_cover": rain_cover}
+                "rain_cover": rain_cover, "rain_cover_source": "satellite" if sat else "model"}
 
     if r["p_feasible"] < T["recommend_p_feasible"]:
         conds.append(("weather_risk", f"Feasible in only {r['p_feasible']:.0%} of weather futures"))
     if rain_cover == rain_cover and rain_cover < T["rain_cover_ok"]:
-        conds.append(("irrigation", f"Rain covers ~{rain_cover:.0%} of water need; relies on irrigation"))
+        src = "observed rain (satellite) covers" if sat else "rain covers"
+        conds.append(("irrigation", f"{src[0].upper() + src[1:]} ~{rain_cover:.0%} of water need; relies on irrigation"))
+    if r.get("sat_stress") is not None and r["sat_stress"] >= PILOT.STRESS_FLAG:
+        conds.append(("measured_stress", f"Satellite: moisture stress {r['sat_stress']:.2f} in these months (2024-25); "
+                                         f"{r['sat_rain_mm']:.0f} mm rain vs {r['sat_etc_mm']:.0f} mm crop demand"))
     if r.get("grown_in") != "district":
         where = "only elsewhere in the state" if r.get("grown_in") == "state" else "not in this state"
         conds.append(("not_local", f"Not historically grown in this district ({where})"))
@@ -154,7 +163,7 @@ def classify(r: dict, min_prob: float) -> dict:
         conds.append(("low_score", f"Moderate expected score ({r['exp_score']:.2f})"))
 
     tier = "recommended" if not conds else "conditional"
-    return {"tier": tier, "rain_cover": rain_cover,
+    return {"tier": tier, "rain_cover": rain_cover, "rain_cover_source": "satellite" if sat else "model",
             "conditions": [{"code": c, "text": t, "lever": LEVERS[c]} for c, t in conds]}
 
 
@@ -213,6 +222,8 @@ def meta():
         "msp_available": bool(S.msp_file) or MSP_FILE.exists(),
         "defaults": RunReq().model_dump(),
         "tier_rules": TIER_RULES, "levers": LEVERS,
+        "pilots": [{**p, "in_dataset": bool(((S.df["state"] == p["state"]) & (S.df["district"] == p["district"])).any())}
+                   for p in PILOT.available()],
     }
 
 
@@ -241,8 +252,12 @@ def run(req: RunReq):
         scorer = _scorer(pkey, prep, req.scorer)
         agg = aggregate([scorer.evaluate(s) for s in samples])
 
+    pilot = PILOT.get(prep.state, prep.district)
+    if pilot:
+        agg = pilot.adjust(agg)
     best, ok = best_option(agg, req.min_prob)
     options = _with_tiers(agg, req.min_prob)
+    shortlist = _shortlist(options, req.min_prob)
     msp = prep.sctx.msp
     return {
         "region": {"state": prep.state, "district": prep.district,
@@ -259,7 +274,11 @@ def run(req: RunReq):
         "best_per_month": _records(best_per_month(agg, req.min_prob)[["sow", "crop", "harvest", "exp_score",
                                                                         "p_feasible", "grown_in"]]),
         "options": options,
-        "shortlist": _shortlist(options, req.min_prob),
+        "shortlist": shortlist,
+        "pilot": ({"name": pilot.data["source"]["project"], "season": pilot.data["source"]["season"],
+                   "findings": pilot.findings(shortlist), "land": pilot.land_budget(shortlist),
+                   "rules": {"stress_weight": PILOT.STRESS_WEIGHT, "thirst_ref_mm": PILOT.THIRST_REF_MM,
+                             "stress_flag": PILOT.STRESS_FLAG}} if pilot else None),
         "crop_conditions": _records(prep.crops.drop(columns=["aliases"], errors="ignore")),
     }
 
@@ -370,6 +389,9 @@ def grow(req: GrowReq):
         scorer = _scorer(pkey, prep, "economic" if econ else "rule_based")
         agg = aggregate([scorer.evaluate(s) for s in samples])
 
+    pilot = PILOT.get(prep.state, prep.district)
+    if pilot:
+        agg = pilot.adjust(agg)
     rows = _with_tiers(agg, 0.5)
     ok = [r for r in rows if r["p_feasible"] >= 0.5 and r["exp_score"] > 0]
     if not ok:
@@ -411,7 +433,9 @@ def grow(req: GrowReq):
     for r in cands:
         name, group, nut, note = CROP_PROFILE.get(r["crop"], (r["crop"], "other", 0.5, ""))
         why, watch = [], []
-        if r.get("grown_in") == "district":
+        if r.get("sat_area_ha") and r["sat_area_ha"] == r["sat_area_ha"]:
+            why.append(f"Satellites show about {r['sat_area_ha']:,.0f} ha of it already growing in your district")
+        elif r.get("grown_in") == "district":
             why.append("Farmers in your district already grow it")
         if r.get("temp_score", 0) >= 0.9:
             why.append("The temperatures suit it well")
@@ -430,6 +454,9 @@ def grow(req: GrowReq):
                 watch.append("Not common in your district, so seeds and advice may be harder to find")
             elif c["code"] == "temp":
                 watch.append("Temperatures are on the edge of what it likes")
+            elif c["code"] == "measured_stress":
+                watch.append(f"Satellites showed fields here running dry in these months last season "
+                             f"({r['sat_rain_mm']:.0f} mm rain vs {r['sat_etc_mm']:.0f} mm needed)")
             elif c["code"] == "weather_risk":
                 watch.append("A bad-weather year could ruin it")
             elif c["code"] == "no_msp" and req.goal == "earn":
@@ -445,7 +472,23 @@ def grow(req: GrowReq):
             "nutrition": nut, "msp": r.get("msp_rs_q") if r.get("msp_known") else None,
         })
     return {"region": {"state": prep.state, "district": prep.district}, "goal": GOALS[req.goal],
-            "picks": picks, "forecast": _records(fc.drop(columns="month_num")), "demo": S.demo}
+            "pilot": bool(pilot), "picks": picks, "forecast": _records(fc.drop(columns="month_num")), "demo": S.demo}
+
+
+@app.get("/api/pilot")
+def pilot_summary(state: str = "karnataka", district: str = "mandya"):
+    p = PILOT.get(state, district)
+    if not p:
+        raise HTTPException(404, f"No satellite pilot imported for {district}, {state}. "
+                                 "Run: python tools/import_bah2026.py ../BAH2026/crop_advisory_ai")
+    in_data = bool(S.df is not None and ((S.df["state"] == state) & (S.df["district"] == district)).any())
+    return {**p.summary(), "state": state, "district": district, "in_dataset": in_data,
+            "assets": f"/pilot-data/{district}"}
+
+
+@app.get("/mandya")
+def mandya_page():
+    return FileResponse(STATIC / "mandya.html")
 
 
 @app.get("/")
@@ -464,3 +507,5 @@ def policy_page():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+if PILOT.DATA_DIR.exists():
+    app.mount("/pilot-data", StaticFiles(directory=PILOT.DATA_DIR), name="pilot-data")

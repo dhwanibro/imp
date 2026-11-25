@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KrishiSetu · Mandya satellite pilot</title>
+<link rel="stylesheet" href="/static/krishi.css">
+<style>
+.hero{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap;margin:6px 0 22px}
+.hero h1{font-size:44px;line-height:1.05}
+.hero p{color:var(--ink-2);max-width:640px;line-height:1.55;margin:12px 0 0;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:22px}
+.kpi{padding:18px 20px}
+.kpi small{display:block;font-size:12px;color:var(--ink-3);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.kpi b{display:block;font-family:var(--serif);font-size:32px;font-weight:600;margin:6px 0 2px}
+.kpi span{font-size:13px;color:var(--ink-2)}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-bottom:22px}
+.card h2{font-size:22px;margin-bottom:4px}
+.card .sub{color:var(--ink-2);font-size:14px;margin:0 0 16px;line-height:1.5}
+.mapwrap{position:relative;border-radius:14px;overflow:hidden;background:#fff;aspect-ratio:437/375}
+.mapwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{font:inherit;font-size:13px;border:1.5px solid var(--line-2);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;color:var(--ink-2);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.08)}
+.legend .ramp{width:160px;height:10px;border-radius:3px;display:inline-block}
+.op{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-2);margin-top:10px}
+.op input{accent-color:var(--leaf)}
+.land .row{display:grid;grid-template-columns:120px 1fr 120px;gap:12px;align-items:center;padding:7px 0}
+.land .bar{height:14px;background:var(--paper-2);border-radius:4px;overflow:hidden}
+.land .bar i{display:block;height:100%;border-radius:4px}
+.land .nm{font-weight:600;font-size:14px}
+.land .nm small{display:block;font-weight:400;color:var(--ink-3);font-size:12px}
+.land .v{text-align:right;font-size:13.5px}
+.chart{width:100%;display:block;overflow:visible}
+.chart text{font-size:11px;fill:var(--ink-3)}
+.chart .lab{fill:var(--ink-2)}
+.key{display:flex;gap:16px;font-size:12.5px;color:var(--ink-2);margin-top:8px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.finds{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.finds li{display:flex;gap:12px;line-height:1.5;font-size:15px}
+.finds li b.n{font-family:var(--serif);color:var(--clay);font-size:20px;line-height:1.2;min-width:20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);font-weight:600;text-align:left;padding:8px;border-bottom:1.5px solid var(--line-2)}
+td{padding:10px 8px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right}
+.tier{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.t-recommended{background:#e3f3e3;color:#2f5d3a}.t-conditional{background:#fff2d1;color:#7a5300}.t-discouraged{background:#fbe4e4;color:#8f1f1f}
+.arrow{color:var(--ink-3)}
+.down{color:#8a3d14;font-weight:600}
+.progs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.prog{padding:18px}
+.prog .ab{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--leaf)}
+.prog .nm{font-size:12.5px;color:var(--ink-3);margin:2px 0 10px}
+.prog p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.prog p b{color:var(--ink)}
+.note{font-size:13px;color:var(--ink-2);line-height:1.6}
+.note li{margin-bottom:5px}
+.cta{display:inline-flex;gap:8px;align-items:center;text-decoration:none;font-weight:600;color:var(--leaf);margin-top:14px}
+.muted{color:var(--ink-3)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.progs{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.hero h1{font-size:34px}.progs{grid-template-columns:1fr}.land .row{grid-template-columns:90px 1fr 90px}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
+  <div class="links"><a href="/grow">For growers</a><a href="/policy">For policymakers</a><a href="/mandya" class="on">Mandya pilot</a></div>
+</nav>
+
+<div class="wrap" id="root"><div class="card">Loading the Mandya pilot…</div></div>
+<footer class="footer"><span>Satellite data: CropVision (BAH2026). Recommendations: KrishiSetu, IMP Group 19, FLAME University.</span><span>A research prototype, not official advice.</span></footer>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n == null ? "–" : Math.round(n).toLocaleString("en-IN");
+const tip = $("tip");
+const showTip = (e, h) => { tip.innerHTML = h; tip.style.opacity = 1; const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; };
+const hideTip = () => tip.style.opacity = 0;
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j;
+}
+
+const CMAPS = {
+  YlGn:["#ffffe5","#d9f0a3","#78c679","#238443","#004529"], YlOrRd:["#ffffcc","#fed976","#fd8d3c","#e31a1c","#800026"],
+  Blues:["#f7fbff","#c6dbef","#6baed6","#2171b5","#08306b"], Reds:["#fff5f0","#fcbba1","#fb6a4a","#cb181d","#67000d"],
+  Purples:["#fcfbfd","#dadaeb","#9e9ac8","#6a51a3","#3f007d"], PuBu:["#fff7fb","#d0d1e6","#74a9cf","#0570b0","#023858"],
+};
+const SHOW = [["crop_sourced","Crop type"],["stress","Moisture stress"],["urgency","Irrigation urgency"],["rain","Rainfall"],["ndvi","Greenness (NDVI)"],["lulc","Land cover"],["water","Surface water"]];
+const LAND_COL = {Paddy:"#1a9641", Sugarcane:"#66bd63", Maize:"#fdae61", "Ragi/Millet":"#8c6d31", Fallow:"#c9c4b5", Coconut:"#7b3294"};
+
+let P, layerKey = "crop_sourced", opacity = .9;
+
+async function init(){
+  try { P = await api("/api/pilot?state=karnataka&district=mandya"); }
+  catch(e){ $("root").innerHTML = `<div class="card"><h2>Pilot data not imported</h2><p class="sub">${esc(e.message)}</p></div>`; return; }
+  const s = P.source, se = P.season, fallow = P.land.sourced.find(c => c.name === "Fallow");
+  let h = `<section class="hero"><div>
+      <div class="eyebrow">Satellite pilot · ${esc(s.district)}</div>
+      <h1 style="margin-top:10px">What satellites show in Mandya</h1>
+      <p>CropVision maps every ${Math.round(s.cell_ha)}-hectare patch of Mandya from Sentinel, Landsat and MODIS imagery with CHIRPS rainfall and ERA5 weather: which crop is growing, how dry the soil is, and how much water crops lacked every 8 days through ${esc(s.season)}. KrishiSetu uses it to replace guesses with measurements for this district.</p>
+    </div></section>
+    <section class="kpis">
+      <div class="card kpi"><small>Cropland mapped</small><b class="tnum">${fmt(s.cropland_ha)}</b><span>hectares at ${s.resolution_m} m resolution</span></div>
+      <div class="card kpi"><small>Lying fallow</small><b class="tnum">${fallow ? Math.round(fallow.pct) + "%" : "–"}</b><span>${fallow ? fmt(fallow.area_ha) + " ha unused in Rabi" : ""}</span></div>
+      <div class="card kpi"><small>Mean moisture stress</small><b class="tnum">${se.mean_stress.toFixed(2)}</b><span>0 = wet, 1 = dry</span></div>
+      <div class="card kpi"><small>Rain vs crop demand</small><b class="tnum">${fmt(se.rain_mm)} / ${fmt(se.etc_mm)}</b><span>mm over the season</span></div>
+      <div class="card kpi"><small>Critical periods</small><b class="tnum">${se.critical_periods} / ${se.n_periods}</b><span>8-day periods with most cropland in critical need</span></div>
+    </section>
+    <section class="grid">
+      <div class="card"><h2>The district from above</h2><p class="sub">Choose a layer. Each pixel is ${Math.round(s.cell_ha)} ha.</p>
+        <div class="chips" id="lchips"></div>
+        <div class="mapwrap"><img src="${P.assets}/base_map.png" alt="Mandya base map"><img id="ov" alt=""></div>
+        <div class="legend" id="legend"></div>
+        <label class="op">Layer opacity <input type="range" min="0.2" max="1" step="0.05" value="${opacity}" id="opac"></label>
+      </div>
+      <div class="card land"><h2>What is growing</h2><p class="sub">Share of cropland by crop, ${esc(s.season)}. Feeds KrishiSetu's "grown here" check and the land budget.</p>
+        ${P.land.sourced.slice().sort((a,b) => b.pct - a.pct).map(c => `<div class="row"><div class="nm">${esc(c.name)}<small>${c.krishi_crop ? "KrishiSetu: " + esc(c.krishi_crop) : "not a KrishiSetu crop"}</small></div>
+          <div class="bar"><i style="width:${c.pct/40*100}%;max-width:100%;background:${LAND_COL[c.name] || "#999"}"></i></div>
+          <div class="v tnum"><b>${c.pct.toFixed(1)}%</b> · ${fmt(c.area_ha)} ha</div></div>`).join("")}
+        <p class="note" style="margin-top:12px">${esc(P.land.label_note)} The ML version agrees with these labels on ${Math.round((P.ml.agreement||0)*100)}% of cropland pixels (held-out accuracy ${Math.round((P.ml.accuracy||0)*100)}%).</p>
+      </div>
+    </section>
+    <section class="card" style="margin-bottom:22px"><h2>Water through the season</h2><p class="sub">Monthly rain against what crops needed (ETc), then moisture stress every 8 days. KrishiSetu uses these months to judge each crop's growing window.</p>
+      <div class="grid" style="margin:0;gap:28px"><div><svg class="chart" id="wbal" height="240"></svg>
+        <div class="key"><span><i style="background:#2a78d6"></i>Rain (mm)</span><span><i style="background:#eb6834"></i>Crop water demand, ETc (mm)</span></div></div>
+        <div><svg class="chart" id="stress" height="240"></svg>
+        <div class="key"><span><i style="background:#c2602e"></i>Moisture stress, 8-day mean</span><span><i style="background:transparent;border-top:2px dashed #2a2418;height:0;width:16px;border-radius:0"></i>KrishiSetu flag (${"0.60"})</span></div></div></div>
+    </section>
+    <section class="card" style="margin-bottom:22px" id="krishi"><h2>What this changes in KrishiSetu</h2><p class="sub">Running the recommender for Mandya…</p></section>
+    <h2 style="font-size:26px;margin:34px 0 4px">Where this fits nationally</h2>
+    <p class="note" style="margin:0 0 16px">The kind of evidence each national programme relies on. This is alignment, not an integration or endorsement.</p>
+    <section class="progs">${P.programmes.map(p => `<div class="card prog"><div class="ab">${esc(p.abbr)}</div><div class="nm">${esc(p.name)}</div><p>${esc(p.focus)}</p><p><b>From this pilot:</b> ${esc(p.uses)}</p></div>`).join("")}</section>
+    <section class="card" style="margin-top:22px"><h2>Method and limits</h2><ul class="note">
+      <li><b>One season.</b> Satellite data covers ${esc(s.season)}, Dec to May. KrishiSetu treats it as "what these months look like" in Mandya; windows in Jun to Nov get no satellite adjustment.</li>
+      <li><b>How scores change.</b> For each crop and sowing month, the expected score is multiplied by 1 − 0.5 × stress × min(1, water need / 800 mm), so thirsty crops in dry months lose the most (up to half). Observed rain replaces modelled rain in the "rain cover" check when the whole window has satellite data.</li>
+      <li><b>Land budget.</b> No crop may gain more than 10% of cropland, and new area comes from at most half the fallow land. These are placeholders for the proposal's price-arrival ceiling, which needs mandi arrivals data.</li>
+      <li><b>Crop labels</b> come from ESA WorldCereal 2021, not field surveys. KrishiSetu-only crops (pulses, oilseeds) are not mapped, so "not mapped" does not mean "not grown".</li>
+      <li><b>Data quality note.</b> CropVision's own deficit figure sometimes exceeds crop demand (for example in May), so KrishiSetu uses stress, rain and ETc rather than the deficit column.</li>
+      <li>Sources: ${P.source.sources.map(x => esc(x.dataset)).join(" · ")}.</li></ul></section>`;
+  $("root").innerHTML = h;
+  layerChips(); drawWater(); drawStress(); krishi();
+}
+
+function layerChips(){
+  const have = new Set(P.layers.map(l => l.key));
+  $("lchips").innerHTML = SHOW.filter(([k]) => have.has(k)).map(([k,l]) => `<button class="chip${k===layerKey?" on":""}" data-k="${k}">${l}</button>`).join("");
+  $("lchips").querySelectorAll(".chip").forEach(b => b.onclick = () => { layerKey = b.dataset.k; layerChips(); });
+  $("opac").oninput = e => { opacity = +e.target.value; $("ov").style.opacity = opacity; };
+  const L = P.layers.find(l => l.key === layerKey);
+  $("ov").src = `${P.assets}/layers/${L.file}`; $("ov").style.opacity = opacity;
+  if (L.kind === "categorical") $("legend").innerHTML = (L.classes || []).filter(c => !["Snow/Ice","Mangroves","Moss/Lichen"].includes(c.name)).map(c => `<span><i style="background:${c.color}"></i>${esc(c.name)}</span>`).join("");
+  else { const c = CMAPS[L.cmap] || CMAPS.Blues, lg = L.legend || {};
+    $("legend").innerHTML = `<span>${esc(L.name)}</span><span>${lg.min ?? "low"}</span><span class="ramp" style="background:linear-gradient(90deg,${c.join(",")})"></span><span>${lg.max ?? "high"}</span>`; }
+}
+
+function axes(W,H,m,y,ticks,labels,x){
+  let g = ""; ticks.forEach(t => g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="#ece4d3"/><text x="${m.l-6}" y="${y(t)+3.5}" text-anchor="end">${t}</text>`);
+  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="#d9ccb2"/>`;
+  labels.forEach((l,i) => { if (l) g += `<text x="${x(i)}" y="${H-m.b+15}" text-anchor="middle" class="lab">${l}</text>`; });
+  return g;
+}
+function drawWater(){
+  const svg = $("wbal"), W = svg.clientWidth || 500, H = 240, m = {l:36,r:6,t:12,b:24}, M = P.monthly;
+  const hi = Math.ceil(Math.max(...M.flatMap(r => [r.rain_mm, r.etc_mm])) / 50) * 50;
+  const y = v => H - m.b - v / hi * (H - m.t - m.b), band = (W - m.l - m.r) / M.length, x = i => m.l + band * (i + .5);
+  const bw = Math.min(22, band * .3);
+  let g = axes(W,H,m,y,[0,hi/2,hi].map(Math.round),M.map(r => r.label.slice(0,3)),x);
+  const bar = (cx, v, col) => { const t = y(v), h = H - m.b - t, r = Math.min(4, h); return h <= 0 ? "" : `<path d="M${cx-bw/2},${H-m.b} v${-(h-r)} q0,${-r} ${r},${-r} h${bw-2*r} q${r},0 ${r},${r} v${h-r} z" fill="${col}"/>`; };
+  M.forEach((r,i) => { g += bar(x(i) - bw/2 - 1, r.rain_mm, "#2a78d6") + bar(x(i) + bw/2 + 1, r.etc_mm, "#eb6834");
+    g += `<rect x="${x(i)-band/2}" y="${m.t}" width="${band}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}"/>`; });
+  svg.innerHTML = g;
+  svg.querySelectorAll("rect[data-i]").forEach(el => { const r = M[+el.dataset.i];
+    el.onmousemove = e => showTip(e, `<b>${r.label}</b><br>Rain ${r.rain_mm} mm · crop demand ${r.etc_mm} mm<br>Moisture stress ${r.stress} · ETo ${r.et0_mm_day} mm/day<br>Cropland in critical need ${r.critical_pct}%`);
+    el.onmouseleave = hideTip; });
+}
+function drawStress(){
+  const svg = $("stress"), W = svg.clientWidth || 500, H = 240, m = {l:36,r:6,t:12,b:24}, Q = P.periods;
+  const y = v => H - m.b - v * (H - m.t - m.b), step = (W - m.l - m.r) / Q.length, x = i => m.l + step * (i + .5);
+  const labels = Q.map(p => { const d = new Date(p.start); return d.getDate() <= 8 ? d.toLocaleString("en", {month:"short"}) : ""; });
+  let g = axes(W,H,m,y,[0,.5,1],labels,x);
+  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(.6)}" y2="${y(.6)}" stroke="#2a2418" stroke-dasharray="4 4" opacity=".6"/>`;
+  g += `<path d="M${Q.map((p,i) => `${x(i)},${y(p.stress)}`).join("L")}" fill="none" stroke="#c2602e" stroke-width="2"/>`;
+  Q.forEach((p,i) => g += `<circle cx="${x(i)}" cy="${y(p.stress)}" r="3.5" fill="#c2602e" stroke="#fffdf8" stroke-width="1.5"/><rect x="${x(i)-step/2}" y="${m.t}" width="${step}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}"/>`);
+  svg.innerHTML = g;
+  svg.querySelectorAll("rect[data-i]").forEach(el => { const p = Q[+el.dataset.i];
+    el.onmousemove = e => showTip(e, `<b>${p.label}: ${p.start} to ${p.end}</b><br>Stress ${p.stress} · rain ${p.rain_mm} mm · demand ${p.etc_mm} mm<br>Cropland in critical need ${p.critical_pct}%`);
+    el.onmouseleave = hideTip; });
+}
+
+async function krishi(){
+  const box = $("krishi");
+  if (!P.in_dataset){ box.innerHTML = `<h2>What this changes in KrishiSetu</h2><p class="sub">Mandya is not in the loaded district dataset, so KrishiSetu cannot produce recommendations for it to combine with the satellite data. The maps and water balance above still stand on their own.</p>`; return; }
+  let R;
+  try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"economic"}); }
+  catch(e){ try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"rule_based"}); } catch(e2){ box.innerHTML += `<p class="note">${esc(e2.message)}</p>`; return; } }
+  const L = R.pilot.land, sl = R.shortlist.filter(r => r.tier !== "discouraged").slice(0, 8);
+  const mon = ym => { const [y,m] = ym.split("-"); return new Date(+y, +m-1, 1).toLocaleString("en", {month:"short"}) + " ’" + y.slice(2); };
+  box.innerHTML = `<h2>What this changes in KrishiSetu</h2>
+    <p class="sub">KrishiSetu's recommendations for Mandya, now weighted by measured water stress and real land use (bootstrap weather, ${esc(R.model.scorer)} scorer, from ${mon(R.forecast[0].date)}).</p>
+    <ol class="finds">${R.pilot.findings.map((f,i) => `<li><b class="n">${i+1}</b><span>${esc(f)}</span></li>`).join("")}</ol>
+    <div style="overflow-x:auto;margin-top:22px"><table><thead><tr><th>Crop</th><th>Tier</th><th>Sow</th><th class="num">Satellite stress in window</th><th class="num">Score: model → with satellite</th><th class="num">Mapped today</th><th class="num">Max new area</th></tr></thead><tbody>
+      ${sl.map(r => { const ch = r.exp_score_model ? r.exp_score / r.exp_score_model - 1 : 0; const cur = L.crops.find(c => c.crop === r.crop) || {};
+        return `<tr><td><b>${esc(r.crop)}</b></td><td><span class="tier t-${r.tier}">${r.tier === "conditional" ? "With conditions" : r.tier[0].toUpperCase() + r.tier.slice(1)}</span></td>
+        <td class="tnum">${mon(r.sow)}</td>
+        <td class="num tnum">${r.sat_stress != null ? r.sat_stress.toFixed(2) + (r.sat_coverage < 1 ? ` <span class="muted">(${Math.round(r.sat_coverage*100)}% of window)</span>` : "") : `<span class="muted">no data</span>`}</td>
+        <td class="num tnum">${(r.exp_score_model ?? r.exp_score).toFixed(2)} <span class="arrow">→</span> <b>${r.exp_score.toFixed(2)}</b> ${ch < -0.005 ? `<span class="down">${Math.round(ch*100)}%</span>` : ""}</td>
+        <td class="num tnum">${r.sat_area_ha ? fmt(r.sat_area_ha) + " ha" : `<span class="muted">not mapped</span>`}</td>
+        <td class="num tnum">${cur.max_new_ha ? "≤ " + fmt(cur.max_new_ha) + " ha" : "–"}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="note" style="margin-top:12px">Land budget: ${fmt(L.usable_fallow_ha)} ha of usable fallow (half of ${fmt(L.fallow_ha)} ha); no crop may gain more than ${fmt(L.cap_per_crop_ha)} ha (${Math.round(L.cap_share*100)}% of cropland). ${esc(L.note)}</p>
+    <a class="cta" href="/policy?state=karnataka&district=mandya">Open Mandya in the policy dashboard →</a>`;
+}
+addEventListener("resize", () => { if (P) { drawWater(); drawStress(); } });
+init();
+</script>
+</body>
+</html>

@@ -29,13 +29,16 @@
 .how h3{font-size:19px;margin:4px 0 6px}
 .how p{margin:0;color:var(--ink-2);line-height:1.55;font-size:14.5px}
 .sec-title{font-size:30px;margin:64px 0 4px}
+.pilot{display:flex;align-items:center;gap:24px;justify-content:space-between;margin-top:22px;padding:24px 30px;border-radius:24px;background:var(--leaf);color:#fff;text-decoration:none}
+.pilot .eyebrow{color:#f3c98a}.pilot h3{font-size:24px;margin:6px 0}.pilot p{margin:0;opacity:.85;line-height:1.5;max-width:640px}
+.pilot .go{font-weight:600;white-space:nowrap}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.hero h1{font-size:42px}.choices,.how{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <nav class="nav">
   <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
-  <div class="links"><a href="/grow">For growers</a><a href="/policy">For policymakers</a></div>
+  <div class="links"><a href="/grow">For growers</a><a href="/policy">For policymakers</a><a href="/mandya">Mandya pilot</a></div>
 </nav>
 
 <div class="wrap">
@@ -92,6 +95,11 @@
       <div class="go">Open the planning dashboard <span aria-hidden="true">→</span></div>
     </a>
   </section>
+
+  <a class="pilot" href="/mandya">
+    <div><div class="eyebrow">New · satellite pilot</div><h3>Mandya, Karnataka, seen from space</h3>
+    <p>Crop maps and an 8-day water balance from Sentinel, Landsat and MODIS replace guesses with measurements for one district.</p></div>
+    <span class="go">See the pilot →</span></a>
 
   <h2 class="sec-title">How it works</h2>
   <section class="how">

@@ -104,7 +104,7 @@
 <body>
 <nav class="nav">
   <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
-  <div class="links"><a href="/grow" class="on">For growers</a><a href="/policy">For policymakers</a></div>
+  <div class="links"><a href="/grow" class="on">For growers</a><a href="/policy">For policymakers</a><a href="/mandya">Mandya pilot</a></div>
 </nav>
 <div class="demo-note" id="demo" hidden><div><b>Sample data.</b> These suggestions come from test data, not your district's real records.</div></div>
 
@@ -218,7 +218,7 @@ function tags(p){
   return `<div class="tags"><span class="tag ${confTag(p.p_feasible)}">${esc(p.confidence)}</span><span class="tag t-water">${esc(p.thirst)}</span></div>`;
 }
 function render(R){
-  const where = `<div class="where"><h2>${esc(title(R.region.district))}, ${esc(title(R.region.state))}</h2><span>Starting ${mName(ST.start, true)} · goal: ${esc(R.goal.toLowerCase())}</span></div>`;
+  const where = `<div class="where"><h2>${esc(title(R.region.district))}, ${esc(title(R.region.state))}</h2><span>Starting ${mName(ST.start, true)} · goal: ${esc(R.goal.toLowerCase())}</span>${R.pilot ? `<a href="/mandya" class="tag t-water" style="text-decoration:none">Uses satellite data for this district</a>` : ""}</div>`;
   if (!R.picks.length){
     $("out").innerHTML = where + `<div class="card empty">${art("pulse","art").replace('class="art"','class="art" style="width:110px;margin:0 auto;background:#e3ecd9"')}
       <h3>Nothing is likely to thrive with this much water</h3>

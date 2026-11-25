@@ -94,6 +94,9 @@ tr.crow{cursor:pointer} tr.crow:hover td{background:#faf5ea}
 .note li{margin-bottom:4px}
 .warnline{color:#8f1f1f}
 #errBox:empty{display:none}
+.pilotcard{background:var(--leaf-soft)}
+.pilotcard ol{margin:6px 0 0;padding-left:20px}.pilotcard li{margin-bottom:6px;line-height:1.5}
+.pilotcard a{color:var(--leaf);font-weight:600}
 .err{background:#fbe4e4;color:#8f1f1f;border-radius:8px;padding:10px 12px;font-size:13px}
 .loading{opacity:.5;pointer-events:none;transition:opacity .15s}
 details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
@@ -104,7 +107,7 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
 <body>
 <nav class="nav" style="max-width:1400px">
   <a class="brand" href="/"><svg viewBox="0 0 32 32"><path d="M3 24c4-9 9-13 13-13s9 4 13 13" fill="none" stroke="#2f5d3a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 11V4" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7c0-3 3-4 6-4-0.4 3-2.6 5-6 4z" fill="#3f7a4c"/><path d="M16 8c0-3-3-4-6-4 .4 3 2.6 5 6 4z" fill="#c2602e"/><path d="M2 27h28" stroke="#2f5d3a" stroke-width="2.4" stroke-linecap="round"/></svg><span>KrishiSetu</span></a>
-  <div class="links"><a href="/grow">For growers</a><a href="/policy" class="on">For policymakers</a></div>
+  <div class="links"><a href="/grow">For growers</a><a href="/policy" class="on">For policymakers</a><a href="/mandya">Mandya pilot</a></div>
 </nav>
 <div class="demo" id="demo" hidden><div><b>Demo data.</b> The real Kaggle dataset could not be loaded, so these results come from the synthetic test dataset. Do not quote them.</div></div>
 <div class="pagehead"><div><div class="eyebrow">District planning</div><h1 style="margin-top:6px">Pre-sowing crop advisory</h1></div><div class="src" id="src">Loading data…</div></div>
@@ -135,6 +138,8 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
     <div class="card tile"><div class="t"><span class="badge b-conditional"><span class="ic">!</span>With conditions</span></div><div class="n tnum" id="nCon">–</div><div class="t">crops</div></div>
     <div class="card tile"><div class="t"><span class="badge b-discouraged"><span class="ic">✕</span>Discouraged</span></div><div class="n tnum" id="nDis">–</div><div class="t">crops</div></div>
   </section>
+
+  <section class="card pilotcard" id="pilotCard" hidden></section>
 
   <section class="card">
     <h2>Crop shortlist</h2>
@@ -199,7 +204,7 @@ const TIER = {
   conditional: ["b-conditional","!","With conditions"],
   discouraged: ["b-discouraged","✕","Discouraged"],
 };
-const SHORT = {weather_risk:"Weather risk", irrigation:"Needs irrigation", not_local:"Not grown locally",
+const SHORT = {measured_stress:"Measured water stress", weather_risk:"Weather risk", irrigation:"Needs irrigation", not_local:"Not grown locally",
   temp:"Marginal temperature", no_msp:"No MSP", thin_margin:"Thin MSP margin", low_score:"Moderate score"};
 let META = null, LAST = null, TAB = "all";
 
@@ -244,7 +249,10 @@ async function init(){
   $("demo").hidden = !META.demo;
   const d = META.defaults;
   $("state").innerHTML = Object.keys(META.regions).map(s => `<option value="${esc(s)}">${esc(title(s))}</option>`).join("");
-  $("state").value = META.default_region[0]; fillDistricts(); $("district").value = META.default_region[1];
+  const qs = new URLSearchParams(location.search), qState = qs.get("state"), qDist = qs.get("district");
+  const st0 = qState && META.regions[qState] ? qState : META.default_region[0];
+  $("state").value = st0; fillDistricts();
+  $("district").value = qDist && META.regions[st0].includes(qDist) ? qDist : (st0 === META.default_region[0] ? META.default_region[1] : META.regions[st0][0]);
   $("start").value = d.start; $("horizon").value = d.horizon; $("irrigation").value = d.irrigation;
   $("samples").value = d.samples; $("min_prob").value = d.min_prob;
   $("weather_model").innerHTML = META.weather_models.map(m => `<option>${m}</option>`).join("");
@@ -302,7 +310,16 @@ function render(R){
     ${R.region.matched_request ? "" : `<div class="hint warnline">Requested district not found; showing the busiest district instead.</div>`}`;
   const n = t => sl.filter(r => r.tier === t).length;
   $("nRec").textContent = n("recommended"); $("nCon").textContent = n("conditional"); $("nDis").textContent = n("discouraged");
-  renderTabs(); renderShortlist(); renderWeather(R); renderHeat(R); renderLevers(R); renderCaveats(R);
+  renderPilot(R); renderTabs(); renderShortlist(); renderWeather(R); renderHeat(R); renderLevers(R); renderCaveats(R);
+}
+
+function renderPilot(R){
+  const c = $("pilotCard"); c.hidden = !R.pilot; if (!R.pilot) return;
+  const L = R.pilot.land;
+  c.innerHTML = `<div class="eyebrow">Satellite pilot active · ${esc(R.pilot.name)}, ${esc(R.pilot.season)}</div>
+    <h2 style="margin-top:6px">Scores here are weighted by measured water stress and real land use</h2>
+    <ol>${R.pilot.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
+    <div class="note" style="margin-top:8px">Land budget: no crop may gain more than ${Math.round(L.cap_per_crop_ha).toLocaleString("en-IN")} ha; ${Math.round(L.usable_fallow_ha).toLocaleString("en-IN")} ha of fallow assumed usable (placeholders). <a href="/mandya">See the satellite maps →</a></div>`;
 }
 
 function renderTabs(){
@@ -319,14 +336,15 @@ function renderShortlist(){
   if (!rows.length){ $("shortlist").innerHTML = `<div class="muted note">No crops in this tier.</div>`; return; }
   $("shortlist").innerHTML = `<table><thead><tr>
     <th>Crop</th><th>Tier</th><th>Sow → harvest</th><th class="num">P(feasible)</th><th class="num">Exp. score</th>
-    <th class="num">Rain cover</th><th>Grown here</th>${econ ? `<th class="num">MSP margin</th>` : ""}<th>Conditions <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(hover for detail)</span></th></tr></thead><tbody>
+    <th class="num">Rain cover</th>${LAST.pilot ? `<th class="num">Sat. stress</th>` : ""}<th>Grown here</th>${econ ? `<th class="num">MSP margin</th>` : ""}<th>Conditions <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(hover for detail)</span></th></tr></thead><tbody>
     ${rows.map((r,i) => `<tr class="crow" data-i="${i}">
       <td><b>${esc(r.crop)}</b></td><td>${badge(r.tier)}</td>
       <td class="tnum" style="white-space:nowrap">${fmtMonth(r.sow).replace(" 20"," ’")} → ${fmtMonth(r.harvest).replace(" 20"," ’")}</td>
       <td class="num tnum">${pct(r.p_feasible)}<span class="bar"><i style="width:${r.p_feasible*100}%"></i></span></td>
       <td class="num tnum">${f2(r.exp_score)}</td>
-      <td class="num tnum">${pct(r.rain_cover)}</td>
-      <td>${r.grown_in === "district" ? "District" : r.grown_in === "state" ? "State only" : "No"}</td>
+      <td class="num tnum">${pct(r.rain_cover)}${r.rain_cover_source === "satellite" ? `<span title="observed (satellite) rain" class="muted"> ●</span>` : ""}</td>
+      ${LAST.pilot ? `<td class="num tnum">${r.sat_stress != null ? f2(r.sat_stress) : "<span class='muted'>–</span>"}</td>` : ""}
+      <td>${r.sat_area_ha ? `Yes · ${Math.round(r.sat_area_ha).toLocaleString("en-IN")} ha <span class="muted">(satellite)</span>` : r.grown_in === "district" ? "District" : r.grown_in === "state" ? "State only" : "No"}</td>
       ${econ ? `<td class="num tnum">${r.msp_known ? Math.round(r.margin_pct) + "%" : "<span class='muted'>no MSP</span>"}</td>` : ""}
       <td><div class="chips">${r.conditions.length ? r.conditions.map(c => `<span class="chip${SHORT[c.code] ? "" : " long"}" title="${esc(c.text)}${c.lever ? " → " + esc(c.lever) : ""}">${esc(SHORT[c.code] || c.text)}</span>`).join("") : "<span class='muted'>None</span>"}</div></td>
     </tr>`).join("")}</tbody></table>`;
