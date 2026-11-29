@@ -215,7 +215,9 @@ async function go(){
 // ---------- render ----------
 const confTag = p => p >= .9 ? "t-good" : p >= .7 ? "t-ok" : "t-risk";
 function tags(p){
-  return `<div class="tags"><span class="tag ${confTag(p.p_feasible)}">${esc(p.confidence)}</span><span class="tag t-water">${esc(p.thirst)}</span></div>`;
+  const money = p.income_rs_ha != null ? `<span class="tag ${p.income_rs_ha > 0 ? "t-good" : "t-risk"}" title="Net income per hectare at the government support price, after full costs">${p.income_rs_ha > 0 ? "≈ ₹" + Math.round(p.income_rs_ha).toLocaleString("en-IN") + "/ha profit" : "Loss at MSP"}</span>` : "";
+  const water = p.irr_mm != null && p.irr_mm >= 20 ? `<span class="tag t-water" title="Watering on top of rain over the whole season (FAO-56)">≈ ${Math.round(p.irr_mm)} mm watering</span>` : "";
+  return `<div class="tags"><span class="tag ${confTag(p.p_feasible)}">${esc(p.confidence)}</span><span class="tag t-water">${esc(p.thirst)}</span>${water}${money}</div>`;
 }
 function render(R){
   const where = `<div class="where"><h2>${esc(title(R.region.district))}, ${esc(title(R.region.state))}</h2><span>Starting ${mName(ST.start, true)} · goal: ${esc(R.goal.toLowerCase())}</span>${R.pilot ? `<a href="/mandya" class="tag t-water" style="text-decoration:none">Uses satellite data for this district</a>` : ""}</div>`;
@@ -272,7 +274,7 @@ function render(R){
       <div class="wn"><span class="tag t-water" style="font-size:12px">${esc(p.thirst)}</span></div>
       <div><div class="meter" title="Match ${Math.round(p.match*100)}%"><i style="width:${Math.round(p.match*100)}%"></i></div><small class="muted" style="font-size:12px">${Math.round(p.match*100)}% match</small></div></div>`).join("")}</div>${more.length > 6 ? `<button class="btn ghost" id="showAll" style="margin-top:14px">Show all ${more.length} options</button>` : ""}</section>`;
 
-  h += `<p class="fine">How this works: we test every crop against the water and temperature it needs in 100 possible versions of the coming season, then rank the crops that pass by your goal. Crop needs and nutrition scores are early estimates and are still being checked against ICAR and NIN data.</p>`;
+  h += `<p class="fine">How this works: for 100 possible versions of the coming season we run the FAO-56 crop water balance (how much water each crop needs at each growth stage, how much the rain gives and how much you can add) and check temperatures, then rank the crops that pass by your goal. Profit is at the government support price (MSP) after full costs. Nutrition scores and temperature ranges are early estimates still being checked against NIN and ICAR data.</p>`;
   $("out").innerHTML = h;
   const sa = $("showAll"); if (sa) sa.onclick = () => { document.querySelectorAll(".more [data-x]").forEach(e => e.hidden = false); sa.remove(); };
 }

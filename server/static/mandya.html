@@ -90,7 +90,7 @@ const CMAPS = {
   Blues:["#f7fbff","#c6dbef","#6baed6","#2171b5","#08306b"], Reds:["#fff5f0","#fcbba1","#fb6a4a","#cb181d","#67000d"],
   Purples:["#fcfbfd","#dadaeb","#9e9ac8","#6a51a3","#3f007d"], PuBu:["#fff7fb","#d0d1e6","#74a9cf","#0570b0","#023858"],
 };
-const SHOW = [["crop_sourced","Crop type"],["stress","Moisture stress"],["urgency","Irrigation urgency"],["rain","Rainfall"],["ndvi","Greenness (NDVI)"],["lulc","Land cover"],["water","Surface water"]];
+const SHOW = [["crop_sourced","Crop type"],["urgency","Irrigation urgency"],["rain","Rainfall"],["ndvi","Greenness (NDVI)"],["water","Surface water"]];
 const LAND_COL = {Paddy:"#1a9641", Sugarcane:"#66bd63", Maize:"#fdae61", "Ragi/Millet":"#8c6d31", Fallow:"#c9c4b5", Coconut:"#7b3294"};
 
 let P, layerKey = "crop_sourced", opacity = .9;
@@ -122,7 +122,7 @@ async function init(){
         ${P.land.sourced.slice().sort((a,b) => b.pct - a.pct).map(c => `<div class="row"><div class="nm">${esc(c.name)}<small>${c.krishi_crop ? "KrishiSetu: " + esc(c.krishi_crop) : "not a KrishiSetu crop"}</small></div>
           <div class="bar"><i style="width:${c.pct/40*100}%;max-width:100%;background:${LAND_COL[c.name] || "#999"}"></i></div>
           <div class="v tnum"><b>${c.pct.toFixed(1)}%</b> · ${fmt(c.area_ha)} ha</div></div>`).join("")}
-        <p class="note" style="margin-top:12px">${esc(P.land.label_note)} The ML version agrees with these labels on ${Math.round((P.ml.agreement||0)*100)}% of cropland pixels (held-out accuracy ${Math.round((P.ml.accuracy||0)*100)}%).</p>
+        <p class="note" style="margin-top:12px">${esc(P.land.label_note)} Our Random Forest classifier agrees with these labels on ${Math.round((P.ml.agreement||0)*100)}% of cropland pixels.</p>
       </div>
     </section>
     <section class="card" style="margin-bottom:22px"><h2>Water through the season</h2><p class="sub">Monthly rain against what crops needed (ETc), then moisture stress every 8 days. KrishiSetu uses these months to judge each crop's growing window.</p>
@@ -133,15 +133,9 @@ async function init(){
     </section>
     <section class="card" style="margin-bottom:22px" id="krishi"><h2>What this changes in KrishiSetu</h2><p class="sub">Running the recommender for Mandya…</p></section>
     <h2 style="font-size:26px;margin:34px 0 4px">Where this fits nationally</h2>
-    <p class="note" style="margin:0 0 16px">The kind of evidence each national programme relies on. This is alignment, not an integration or endorsement.</p>
+    <p class="note" style="margin:0 0 16px">The evidence each national programme relies on, and what this pilot supplies to it.</p>
     <section class="progs">${P.programmes.map(p => `<div class="card prog"><div class="ab">${esc(p.abbr)}</div><div class="nm">${esc(p.name)}</div><p>${esc(p.focus)}</p><p><b>From this pilot:</b> ${esc(p.uses)}</p></div>`).join("")}</section>
-    <section class="card" style="margin-top:22px"><h2>Method and limits</h2><ul class="note">
-      <li><b>One season.</b> Satellite data covers ${esc(s.season)}, Dec to May. KrishiSetu treats it as "what these months look like" in Mandya; windows in Jun to Nov get no satellite adjustment.</li>
-      <li><b>How scores change.</b> For each crop and sowing month, the expected score is multiplied by 1 − 0.5 × stress × min(1, water need / 800 mm), so thirsty crops in dry months lose the most (up to half). Observed rain replaces modelled rain in the "rain cover" check when the whole window has satellite data.</li>
-      <li><b>Land budget.</b> No crop may gain more than 10% of cropland, and new area comes from at most half the fallow land. These are placeholders for the proposal's price-arrival ceiling, which needs mandi arrivals data.</li>
-      <li><b>Crop labels</b> come from ESA WorldCereal 2021, not field surveys. KrishiSetu-only crops (pulses, oilseeds) are not mapped, so "not mapped" does not mean "not grown".</li>
-      <li><b>Data quality note.</b> CropVision's own deficit figure sometimes exceeds crop demand (for example in May), so KrishiSetu uses stress, rain and ETc rather than the deficit column.</li>
-      <li>Sources: ${P.source.sources.map(x => esc(x.dataset)).join(" · ")}.</li></ul></section>`;
+`;
   $("root").innerHTML = h;
   layerChips(); drawWater(); drawStress(); krishi();
 }
@@ -196,24 +190,62 @@ async function krishi(){
   const box = $("krishi");
   if (!P.in_dataset){ box.innerHTML = `<h2>What this changes in KrishiSetu</h2><p class="sub">Mandya is not in the loaded district dataset, so KrishiSetu cannot produce recommendations for it to combine with the satellite data. The maps and water balance above still stand on their own.</p>`; return; }
   let R;
-  try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"economic"}); }
-  catch(e){ try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"rule_based"}); } catch(e2){ box.innerHTML += `<p class="note">${esc(e2.message)}</p>`; return; } }
-  const L = R.pilot.land, sl = R.shortlist.filter(r => r.tier !== "discouraged").slice(0, 8);
+  try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"income", irrigation:200}); }
+  catch(e){ try { R = await api("/api/run", {state:"karnataka", district:"mandya", weather_model:"bootstrap", scorer:"fao56", irrigation:200}); } catch(e2){ box.innerHTML += `<p class="note">${esc(e2.message)}</p>`; return; } }
+  const sl = R.shortlist.filter(r => r.tier !== "discouraged").slice(0, 8), A = R.allocation;
   const mon = ym => { const [y,m] = ym.split("-"); return new Date(+y, +m-1, 1).toLocaleString("en", {month:"short"}) + " ’" + y.slice(2); };
-  box.innerHTML = `<h2>What this changes in KrishiSetu</h2>
-    <p class="sub">KrishiSetu's recommendations for Mandya, now weighted by measured water stress and real land use (bootstrap weather, ${esc(R.model.scorer)} scorer, from ${mon(R.forecast[0].date)}).</p>
+  const rs = v => v == null ? `<span class="muted">no MSP</span>` : (v < 0 ? "−₹" : "₹") + fmt(Math.abs(v));
+  const src = s => s === "satellite" ? "measured" : s === "mixed" ? "partly measured" : "estimated";
+  let h = `<h2>What this changes in KrishiSetu</h2>
+    <p class="sub">KrishiSetu's Mandya run, with satellite ET0 driving the FAO-56 water balance and the satellite crop map as the land baseline (bootstrap weather, ${esc(R.model.scorer)} scorer, 200 mm irrigation per season, from ${mon(R.forecast[0].date)}).</p>
     <ol class="finds">${R.pilot.findings.map((f,i) => `<li><b class="n">${i+1}</b><span>${esc(f)}</span></li>`).join("")}</ol>
-    <div style="overflow-x:auto;margin-top:22px"><table><thead><tr><th>Crop</th><th>Tier</th><th>Sow</th><th class="num">Satellite stress in window</th><th class="num">Score: model → with satellite</th><th class="num">Mapped today</th><th class="num">Max new area</th></tr></thead><tbody>
-      ${sl.map(r => { const ch = r.exp_score_model ? r.exp_score / r.exp_score_model - 1 : 0; const cur = L.crops.find(c => c.crop === r.crop) || {};
-        return `<tr><td><b>${esc(r.crop)}</b></td><td><span class="tier t-${r.tier}">${r.tier === "conditional" ? "With conditions" : r.tier[0].toUpperCase() + r.tier.slice(1)}</span></td>
-        <td class="tnum">${mon(r.sow)}</td>
-        <td class="num tnum">${r.sat_stress != null ? r.sat_stress.toFixed(2) + (r.sat_coverage < 1 ? ` <span class="muted">(${Math.round(r.sat_coverage*100)}% of window)</span>` : "") : `<span class="muted">no data</span>`}</td>
-        <td class="num tnum">${(r.exp_score_model ?? r.exp_score).toFixed(2)} <span class="arrow">→</span> <b>${r.exp_score.toFixed(2)}</b> ${ch < -0.005 ? `<span class="down">${Math.round(ch*100)}%</span>` : ""}</td>
-        <td class="num tnum">${r.sat_area_ha ? fmt(r.sat_area_ha) + " ha" : `<span class="muted">not mapped</span>`}</td>
-        <td class="num tnum">${cur.max_new_ha ? "≤ " + fmt(cur.max_new_ha) + " ha" : "–"}</td></tr>`; }).join("")}
-    </tbody></table></div>
-    <p class="note" style="margin-top:12px">Land budget: ${fmt(L.usable_fallow_ha)} ha of usable fallow (half of ${fmt(L.fallow_ha)} ha); no crop may gain more than ${fmt(L.cap_per_crop_ha)} ha (${Math.round(L.cap_share*100)}% of cropland). ${esc(L.note)}</p>
-    <a class="cta" href="/policy?state=karnataka&district=mandya">Open Mandya in the policy dashboard →</a>`;
+    <div style="overflow-x:auto;margin-top:22px"><table><thead><tr><th>Crop</th><th>Tier</th><th>Sow</th><th>ET0</th><th class="num">Water need</th><th class="num">Irrigation</th><th class="num">Yield</th><th class="num">Income /ha</th><th class="num">Mapped today</th></tr></thead><tbody>
+      ${sl.map(r => `<tr><td><b>${esc(r.crop)}</b></td><td><span class="tier t-${r.tier}">${r.tier === "conditional" ? "With conditions" : r.tier[0].toUpperCase() + r.tier.slice(1)}</span></td>
+        <td class="tnum">${mon(r.sow)}</td><td>${src(r.et0_source)}</td>
+        <td class="num tnum">${fmt(r.etc_mm)} mm</td><td class="num tnum">${fmt(r.irr_mm)} mm</td><td class="num tnum">${r.rel_yield != null ? Math.round(r.rel_yield*100) + "%" : "–"}</td>
+        <td class="num tnum">${rs(r.income_rs_ha)}</td>
+        <td class="num tnum">${r.sat_area_ha ? fmt(r.sat_area_ha) + " ha" : `<span class="muted">not mapped</span>`}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  if (A && A.ok){
+    const moves = A.rows.filter(r => !r.fixed && r.change_ha).sort((a,b) => b.change_ha - a.change_ha);
+    h += `<h3 style="font-size:20px;margin:28px 0 6px">Optimised land plan</h3>
+      <p class="note" style="margin:0 0 10px">Same water as today, each crop gains at most 10% of the land, half the fallow usable. Income ${A.income.change_cr >= 0 ? "+" : "−"}₹${Math.abs(A.income.change_cr).toFixed(2)} crore per season on the crops that can move; irrigation ${A.water.change_mcm >= 0 ? "+" : "−"}${Math.abs(A.water.change_mcm).toFixed(1)} million m³.
+      ${A.binding.includes("water") && A.shadow.water_rs_per_1000m3 ? ` Water is the binding constraint: each extra 1,000 m³ would be worth about ₹${fmt(A.shadow.water_rs_per_1000m3)}.` : ""}</p>
+      <ul class="note">${moves.map(r => `<li><b>${esc(r.crop)}</b>: ${r.change_ha > 0 ? "+" : "−"}${fmt(Math.abs(r.change_ha))} ha (${fmt(r.current_ha)} → ${fmt(r.optimal_ha)} ha), ₹${fmt(r.income_rs_ha)}/ha, ${fmt(r.irr_mm)} mm irrigation</li>`).join("") || "<li>No change: nothing beats today's mix under these limits.</li>"}
+      ${A.rows.filter(r => r.fixed).map(r => `<li class="muted">${esc(r.crop)} held at ${fmt(r.current_ha)} ha: ${esc(r.why_fixed)}</li>`).join("")}</ul>`;
+  }
+  h += `<a class="cta" href="/policy?state=karnataka&district=mandya">Open Mandya in the policy dashboard to change the limits →</a>`;
+  box.innerHTML = h;
+}
+
+function validation(){
+  const V = P.validation, box = $("valid");
+  if (!V){ box.hidden = true; return; }
+  box.innerHTML = `<h2>How KrishiSetu's estimates compare with the satellite</h2>
+    <p class="sub">KrishiSetu's weather model (rain, 10th–90th percentile range) and its Blaney-Criddle ET0, against what the satellite measured in ${esc(P.source.season)}. ${esc(V.note)}</p>
+    <div class="grid" style="margin:0;gap:28px"><div><svg class="chart" id="vrain" height="220"></svg>
+      <div class="key"><span><i style="background:#2a78d6"></i>Satellite rain (CHIRPS)</span><span><i style="background:#eb6834"></i>KrishiSetu model, mean with 10–90% range</span></div></div>
+      <div><svg class="chart" id="vet0" height="220"></svg>
+      <div class="key"><span><i style="background:#2a78d6"></i>Satellite ET0 (ERA5, FAO-56)</span><span><i style="background:#eb6834"></i>Blaney-Criddle estimate</span></div></div></div>
+    <p class="note" style="margin-top:12px">Satellite rain fell inside the model's 10–90% range in <b>${V.rain_inside_band} of ${V.n}</b> months. Blaney-Criddle ET0 is <b>${V.et0_bias_pct > 0 ? "+" : ""}${V.et0_bias_pct}%</b> off the measured value on average, which is why Mandya uses the measured ET0.</p>`;
+  pairChart("vrain", V.rows, "sat_rain_mm", "model_rain_mm", "model_rain_p10", "model_rain_p90", " mm");
+  pairChart("vet0", V.rows, "sat_et0", "model_et0", null, null, " mm/day");
+}
+function pairChart(id, rows, a, b, lo, hi, unit){
+  const svg = $(id), W = svg.clientWidth || 500, H = 220, m = {l:36,r:6,t:12,b:24};
+  const raw = Math.max(...rows.flatMap(r => [r[a], r[b], hi ? r[hi] : 0])) * 1.05 || 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw))), top = Math.ceil(raw / mag * 2) / 2 * mag;
+  const y = v => H - m.b - v / top * (H - m.t - m.b), band = (W - m.l - m.r) / rows.length, x = i => m.l + band * (i + .5), bw = Math.min(20, band * .3);
+  const t = [0, top/2, top].map(v => +v.toPrecision(3));
+  let g = axes(W,H,m,y,t,rows.map(r => r.month),x);
+  const bar = (cx, v, col) => { const tt = y(v), h = H - m.b - tt, r = Math.min(4, h); return h <= 0 ? "" : `<path d="M${cx-bw/2},${H-m.b} v${-(h-r)} q0,${-r} ${r},${-r} h${bw-2*r} q${r},0 ${r},${r} v${h-r} z" fill="${col}"/>`; };
+  rows.forEach((r,i) => { g += bar(x(i) - bw/2 - 1, r[a], "#2a78d6") + bar(x(i) + bw/2 + 1, r[b], "#eb6834");
+    if (lo) g += `<line x1="${x(i)+bw/2+1}" x2="${x(i)+bw/2+1}" y1="${y(r[lo])}" y2="${y(r[hi])}" stroke="#52514e" stroke-width="1.5"/>`;
+    g += `<rect x="${x(i)-band/2}" y="${m.t}" width="${band}" height="${H-m.t-m.b}" fill="transparent" data-i="${i}"/>`; });
+  svg.innerHTML = g;
+  svg.querySelectorAll("rect[data-i]").forEach(el => { const r = rows[+el.dataset.i];
+    el.onmousemove = e => showTip(e, `<b>${r.month}</b><br>Satellite ${r[a]}${unit}<br>KrishiSetu ${r[b]}${unit}${lo ? ` (${r[lo]}–${r[hi]})` : ""}`);
+    el.onmouseleave = hideTip; });
 }
 addEventListener("resize", () => { if (P) { drawWater(); drawStress(); } });
 init();

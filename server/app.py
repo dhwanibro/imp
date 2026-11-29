@@ -26,6 +26,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from krishi import pilot as PILOT
+from krishi import agronomy as AGRO
+from krishi.allocate import AllocParams, allocate, current_land_from_data
 from krishi.config import MSP_FILE
 from krishi.msp import MissingMSPError, msp_summary
 from krishi.pipeline import forecast_bands, prepare
@@ -46,6 +48,7 @@ TIER_RULES = {
     "rain_cover_ok": 0.85,          # effective rain / water need below this = irrigation-dependent
     "temp_marginal": 0.70,          # temperature suitability below this = marginal
     "thin_margin_pct": 10.0,        # MSP over C2 cost below this % = thin margin (economic scorer)
+    "yield_loss": 0.85,             # FAO-56 scorers: relative yield below this = water stress cuts yield
 }
 
 # condition code -> (label shown on the crop, policy lever it points to)
@@ -58,6 +61,8 @@ LEVERS = {
     "thin_margin": "Input-cost support or credit at sowing",
     "low_score": "Agronomic review before promoting",
     "measured_stress": "PMKSY micro-irrigation (Per Drop More Crop), prioritised in high-urgency command areas",
+    "yield_loss": "Protective irrigation at critical stages, or a shorter-duration variety",
+    "loss_making": "Price support / procurement, or input-cost support, before promoting",
 }
 
 
@@ -90,7 +95,9 @@ def load_data(csv: str | None = None, demo: bool = False, msp_file: str | None =
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
     from mock_data import make_mock
     regions = [("Maharashtra", ["Pune", "Nashik"]), ("Punjab", ["Ludhiana"]), ("Karnataka", ["Mandya"])]
-    S.df = standardise(pd.read_csv(make_mock(Path(tempfile.mkdtemp()) / "mock.csv", regions=regions)))
+    from mock_data import CROPS
+    crops = {**CROPS, "Ragi": 1.5, "Moong(Green Gram)": 0.5, "Urad": 0.5}     # demo: include Mandya's ragi
+    S.df = standardise(pd.read_csv(make_mock(Path(tempfile.mkdtemp()) / "mock.csv", regions=regions, crops=crops)))
     S.source, S.demo = "Synthetic demo data (tests/mock_data.py) - NOT real", True
 
 
@@ -125,9 +132,13 @@ def _scorer(pkey, prep, name):
 def classify(r: dict, min_prob: float) -> dict:
     T = TIER_RULES
     need = r.get("water_need_mm") or np.nan
-    sat = (r.get("sat_coverage") or 0) >= 1          # pilot district: window fully covered by satellite months
-    rain = r.get("sat_rain_mm") if sat else r.get("season_rain_mm")
-    rain_cover = 0.8 * (rain or 0) / need if need else np.nan
+    fao = r.get("peff_mm") is not None and r.get("etc_mm")
+    sat = not fao and (r.get("sat_coverage") or 0) >= 1   # legacy scorers in a pilot district: observed rain
+    if fao:
+        rain_cover = r["peff_mm"] / r["etc_mm"]           # FAO-56: effective rain / crop water demand
+    else:
+        rain = r.get("sat_rain_mm") if sat else r.get("season_rain_mm")
+        rain_cover = 0.8 * (rain or 0) / need if need else np.nan
     conds = []
 
     if r["p_feasible"] < min_prob or r["exp_score"] < T["discourage_score"]:
@@ -139,13 +150,17 @@ def classify(r: dict, min_prob: float) -> dict:
         if r["exp_score"] < T["discourage_score"]:
             why.append(f"low expected score ({r['exp_score']:.2f})")
         return {"tier": "discouraged", "conditions": [{"code": "fail", "text": "; ".join(why).capitalize()}],
-                "rain_cover": rain_cover, "rain_cover_source": "satellite" if sat else "model"}
+                "rain_cover": rain_cover, "rain_cover_source": "fao56" if fao else "satellite" if sat else "model"}
 
     if r["p_feasible"] < T["recommend_p_feasible"]:
         conds.append(("weather_risk", f"Feasible in only {r['p_feasible']:.0%} of weather futures"))
     if rain_cover == rain_cover and rain_cover < T["rain_cover_ok"]:
         src = "observed rain (satellite) covers" if sat else "rain covers"
         conds.append(("irrigation", f"{src[0].upper() + src[1:]} ~{rain_cover:.0%} of water need; relies on irrigation"))
+    if fao and r.get("rel_yield") is not None and r["rel_yield"] < T["yield_loss"]:
+        conds.append(("yield_loss", f"Water stress cuts yield by ~{1 - r['rel_yield']:.0%} (FAO-33, Ky {r.get('ky', 1):.2f})"))
+    if r.get("income_rs_ha") is not None and r["income_rs_ha"] < 0:
+        conds.append(("loss_making", f"Loses ~Rs {abs(r['income_rs_ha']):,.0f}/ha at MSP after full cost (C2)"))
     if r.get("sat_stress") is not None and r["sat_stress"] >= PILOT.STRESS_FLAG:
         conds.append(("measured_stress", f"Satellite: moisture stress {r['sat_stress']:.2f} in these months (2024-25); "
                                          f"{r['sat_rain_mm']:.0f} mm rain vs {r['sat_etc_mm']:.0f} mm crop demand"))
@@ -163,7 +178,7 @@ def classify(r: dict, min_prob: float) -> dict:
         conds.append(("low_score", f"Moderate expected score ({r['exp_score']:.2f})"))
 
     tier = "recommended" if not conds else "conditional"
-    return {"tier": tier, "rain_cover": rain_cover, "rain_cover_source": "satellite" if sat else "model",
+    return {"tier": tier, "rain_cover": rain_cover, "rain_cover_source": "fao56" if fao else "satellite" if sat else "model",
             "conditions": [{"code": c, "text": t, "lever": LEVERS[c]} for c, t in conds]}
 
 
@@ -199,11 +214,18 @@ class RunReq(BaseModel):
     irrigation: float = Field(350.0, ge=0, le=3000)
     precip_unit: str = "auto"
     msp_year: str | None = None
-    weather_model: str = "linear_trend"
-    scorer: str = "rule_based"
+    weather_model: str = "bootstrap"
+    scorer: str = Field(default_factory=lambda: "income" if MSP_FILE.exists() else "fao56")
     samples: int = Field(100, ge=10, le=500)
     min_prob: float = Field(0.5, ge=0, le=1)
     seed: int = 0
+    # land allocation optimiser (income scorer only)
+    max_gain: float = Field(0.10, ge=0, le=1)
+    max_drop: float = Field(0.50, ge=0, le=1)
+    water_change: float = Field(0.0, ge=-0.5, le=2)
+    pulse_min: float = Field(0.0, ge=0, le=0.6)
+    risk: float = Field(0.3, ge=0, le=1)
+    fallow_usable: float = Field(0.5, ge=0, le=1)
 
 
 @app.get("/api/meta")
@@ -253,12 +275,14 @@ def run(req: RunReq):
         agg = aggregate([scorer.evaluate(s) for s in samples])
 
     pilot = PILOT.get(prep.state, prep.district)
+    fao = getattr(scorer, "water_model", None) == "fao56"
     if pilot:
-        agg = pilot.adjust(agg)
+        agg = pilot.adjust(agg, stress_penalty=not fao)
     best, ok = best_option(agg, req.min_prob)
     options = _with_tiers(agg, req.min_prob)
     shortlist = _shortlist(options, req.min_prob)
     msp = prep.sctx.msp
+    allocation = _allocation(agg, prep, pilot, start, req)
     return {
         "region": {"state": prep.state, "district": prep.district,
                    "matched_request": (req.district or "").lower().strip() in ("", prep.district)},
@@ -279,8 +303,29 @@ def run(req: RunReq):
                    "findings": pilot.findings(shortlist), "land": pilot.land_budget(shortlist),
                    "rules": {"stress_weight": PILOT.STRESS_WEIGHT, "thirst_ref_mm": PILOT.THIRST_REF_MM,
                              "stress_flag": PILOT.STRESS_FLAG}} if pilot else None),
-        "crop_conditions": _records(prep.crops.drop(columns=["aliases"], errors="ignore")),
+        "allocation": allocation,
+        "water_model": "fao56" if fao else "rule",
+        "crop_conditions": _records((AGRO.crop_table() if fao else prep.crops).drop(columns=["aliases"], errors="ignore")),
     }
+
+
+def _allocation(agg, prep, pilot, start, req):
+    if "income_rs_ha" not in agg:
+        return {"ok": False, "reason": "Choose the 'income' scorer to run the land allocation optimiser."}
+    params = AllocParams(max_gain=req.max_gain, max_drop=req.max_drop, water_change=req.water_change,
+                         pulse_min=req.pulse_min, risk=req.risk, fallow_usable=req.fallow_usable)
+    if pilot:
+        cur, fallow, other = pilot.land_current()
+        src = f"satellite crop map, {pilot.data['source']['season']}"
+    else:
+        cur, year = current_land_from_data(prep.df, prep.crops, prep.state, prep.district, start.month)
+        fallow, other, src = 0.0, {}, f"district dataset, {year}" if year else "none"
+    out = allocate(agg, cur, fallow, params, req.min_prob)
+    out["baseline_source"] = src
+    out["other_land"] = [{"crop": k, "area_ha": round(v)} for k, v in other.items()]
+    if pilot:
+        out["fixed_crop_water"] = pilot.fixed_crop_water()
+    return out
 
 
 @app.post("/api/compare")
@@ -386,12 +431,12 @@ def grow(req: GrowReq):
         model = make().fit(prep.wctx)
         samples = model.sample(start, 8, 100, 0)
         fc = forecast_bands(model.predict(start, 8), samples)
-        scorer = _scorer(pkey, prep, "economic" if econ else "rule_based")
+        scorer = _scorer(pkey, prep, "income" if econ else "fao56")
         agg = aggregate([scorer.evaluate(s) for s in samples])
 
     pilot = PILOT.get(prep.state, prep.district)
     if pilot:
-        agg = pilot.adjust(agg)
+        agg = pilot.adjust(agg, stress_penalty=False)
     rows = _with_tiers(agg, 0.5)
     ok = [r for r in rows if r["p_feasible"] >= 0.5 and r["exp_score"] > 0]
     if not ok:
@@ -405,6 +450,8 @@ def grow(req: GrowReq):
     cands = list(best.values())
     smax = max(r["exp_score"] for r in cands) or 1
     needs = [r["water_need_mm"] for r in cands]
+    incomes = [r["income_rs_ha"] for r in cands if r.get("income_rs_ha") is not None]
+    inc_hi = max(incomes) if incomes else 0
     nlo, nhi = min(needs), max(needs)
     cond = {c["crop"]: c for c in _records(prep.crops)}
 
@@ -418,9 +465,9 @@ def grow(req: GrowReq):
             short = 1 - (cond[r["crop"]]["season_months"] - 3) / 3 * 0.6
             return (local + short + r["p_feasible"]) / 3
         if req.goal == "earn":
-            if not r.get("msp_known"):
+            if r.get("income_rs_ha") is None or inc_hi <= 0:
                 return 0.3
-            return float(np.clip((r.get("margin_pct") or 0) / 30, 0, 1))
+            return float(np.clip(r["income_rs_ha"] / inc_hi, 0, 1))
         return 1.0
 
     for r in cands:
@@ -442,14 +489,17 @@ def grow(req: GrowReq):
         if r["p_feasible"] >= 0.9:
             why.append("It holds up even in dry or hot years")
         if req.goal == "water" or r["water_need_mm"] < 450:
-            why.append(f"Needs only about {int(r['water_need_mm'])} mm of water over the season")
+            line = f"Needs only about {int(r['water_need_mm'])} mm of water over the season"
+            why.insert(0, line) if req.goal == "water" else why.append(line)
         if req.goal == "nutrition" or nut >= 0.8:
-            why.append(note)
-        if r.get("msp_known") and (req.goal == "earn" or (r.get("margin_pct") or 0) >= 20):
-            why.append(f"Government MSP is Rs {int(r['msp_rs_q']):,}/quintal, about {int(r['margin_pct'])}% above full cost")
+            why.insert(0, note) if req.goal == "nutrition" else why.append(note)
+        if r.get("income_rs_ha") is not None and r["income_rs_ha"] > 0 and (req.goal == "earn" or r["income_rs_ha"] >= 0.6 * inc_hi):
+            line = f"Earns about Rs {r['income_rs_ha']:,.0f} per hectare over full costs if sold at MSP"
+            why.insert(0, line) if req.goal == "earn" else why.append(line)
         for c in r["conditions"]:
             if c["code"] == "irrigation":
-                watch.append(f"Rain covers only about {int(round((r['rain_cover'] or 0) * 100))}% of its water, so plan to water it")
+                extra = f" (about {r['irr_mm']:,.0f} mm over the season)" if r.get("irr_mm") else ""
+                watch.append(f"Rain covers only about {int(round((r['rain_cover'] or 0) * 100))}% of its water, so plan to water it{extra}")
             elif c["code"] == "not_local":
                 watch.append("Not common in your district, so seeds and advice may be harder to find")
             elif c["code"] == "temp":
@@ -457,6 +507,10 @@ def grow(req: GrowReq):
             elif c["code"] == "measured_stress":
                 watch.append(f"Satellites showed fields here running dry in these months last season "
                              f"({r['sat_rain_mm']:.0f} mm rain vs {r['sat_etc_mm']:.0f} mm needed)")
+            elif c["code"] == "yield_loss":
+                watch.append(f"Even with your watering, dry spells could cut the harvest by about {1 - r['rel_yield']:.0%}")
+            elif c["code"] == "loss_making":
+                watch.append("At the government support price it doesn't cover its full costs")
             elif c["code"] == "weather_risk":
                 watch.append("A bad-weather year could ruin it")
             elif c["code"] == "no_msp" and req.goal == "earn":
@@ -470,6 +524,7 @@ def grow(req: GrowReq):
             "water_need_mm": r["water_need_mm"], "rain_cover": r["rain_cover"],
             "match": r["rank_score"], "why": why[:3], "watch": watch[:2], "tier": r["tier"],
             "nutrition": nut, "msp": r.get("msp_rs_q") if r.get("msp_known") else None,
+            "income_rs_ha": r.get("income_rs_ha"), "irr_mm": r.get("irr_mm"), "rel_yield": r.get("rel_yield"),
         })
     return {"region": {"state": prep.state, "district": prep.district}, "goal": GOALS[req.goal],
             "pilot": bool(pilot), "picks": picks, "forecast": _records(fc.drop(columns="month_num")), "demo": S.demo}
@@ -483,7 +538,36 @@ def pilot_summary(state: str = "karnataka", district: str = "mandya"):
                                  "Run: python tools/import_bah2026.py ../BAH2026/crop_advisory_ai")
     in_data = bool(S.df is not None and ((S.df["state"] == state) & (S.df["district"] == district)).any())
     return {**p.summary(), "state": state, "district": district, "in_dataset": in_data,
-            "assets": f"/pilot-data/{district}"}
+            "assets": f"/pilot-data/{district}", "fixed_crop_water": p.fixed_crop_water(),
+            "validation": _validate(p, state, district) if in_data else None}
+
+
+def _validate(p, state, district):
+    """Sanity check: KrishiSetu's climatology for the satellite months vs what the satellite measured
+    in one season. Rain: weather model vs CHIRPS; ET0: Blaney-Criddle on modelled temperature vs ERA5
+    FAO-56 ET0. One season, so differences mix model error with that year's weather."""
+    months = [m["month_num"] for m in p.data["monthly"]]
+    first = p.data["monthly"][0]
+    with S.lock:
+        _, prep = _prepared(state, district, "auto", 350.0, None)
+        model = WEATHER_MODELS.create("bootstrap", precip_mode=prep.precip_mode).fit(prep.wctx)
+        start = pd.Timestamp(year=pd.Timestamp.today().year, month=first["month_num"], day=1)
+        samples = model.sample(start, len(months), 100, 0)
+    lat = AGRO.latitude(state, district)
+    rows = []
+    for i, m in enumerate(p.data["monthly"]):
+        rain = np.array([s["rain_mm"].iloc[i] for s in samples], float)
+        temp = np.array([s["temp_c"].iloc[i] for s in samples], float)
+        et0 = AGRO.et0_blaney_criddle(temp, m["month_num"], lat)
+        rows.append({"month": m["label"][:3], "sat_rain_mm": m["rain_mm"],
+                     "model_rain_mm": round(float(np.mean(rain)), 1),
+                     "model_rain_p10": round(float(np.percentile(rain, 10)), 1),
+                     "model_rain_p90": round(float(np.percentile(rain, 90)), 1),
+                     "sat_et0": m["et0_mm_day"], "model_et0": round(float(np.mean(et0)), 2)})
+    inside = sum(r["model_rain_p10"] <= r["sat_rain_mm"] <= r["model_rain_p90"] for r in rows)
+    et0_bias = np.mean([(r["model_et0"] - r["sat_et0"]) / r["sat_et0"] for r in rows])
+    return {"rows": rows, "rain_inside_band": inside, "n": len(rows), "et0_bias_pct": round(100 * float(et0_bias), 1),
+            "note": "One season of satellite data; a sanity check, not a validation."}
 
 
 @app.get("/mandya")

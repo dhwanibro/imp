@@ -143,6 +143,59 @@ def test_plugging_in_a_new_model():
     assert len(fc) == 8
 
 
+def test_fao56_physics():
+    """Kc curve follows FAO-56 stages; ET0 is plausible; more irrigation never lowers yield."""
+    from krishi import agronomy as A
+    from krishi.scoring.fao56 import FAO56Scorer
+    kc = A.monthly_kc("Maize", 4)
+    assert kc[0] < kc[2] and abs(kc.max() - 1.20) < 0.05
+    et0 = float(A.et0_blaney_criddle(25.0, 4, 20.0))
+    assert 3 < et0 < 8
+    assert abs(float(A.effective_rain(100)) - 84.0) < 1e-6        # SCS: 100 x (125 - 20) / 125
+    p = prep()
+    fc = WEATHER_MODELS.create("linear_trend", precip_mode=p.precip_mode).fit(p.wctx).predict(START, 8)
+    rel = []
+    for irr in (0.0, 300.0):
+        p.sctx.irrigation_mm = irr
+        t = FAO56Scorer().fit(p.sctx).evaluate(fc)
+        rel.append(t.set_index(["crop", "sow"])["rel_yield"])
+    p.sctx.irrigation_mm = 350.0
+    a, b = rel[0].sort_index(), rel[1].reindex(rel[0].sort_index().index)
+    assert (b >= a - 1e-9).all()
+    assert {"etc_mm", "peff_mm", "irr_mm", "rel_yield"} <= set(t.columns)
+
+
+def test_income_scorer_and_allocator():
+    from krishi.allocate import AllocParams, allocate
+    p = prep()
+    samples = WEATHER_MODELS.create("bootstrap", precip_mode=p.precip_mode).fit(p.wctx).sample(START, 8, 20, 0)
+    agg = aggregate([SCORERS.create("income").fit(p.sctx).evaluate(s) for s in samples])
+    assert "income_rs_ha" in agg and "income_p10" in agg
+    priced = agg.dropna(subset=["income_rs_ha"])
+    cur = {c: 1000.0 for c in priced["crop"].unique()[:3]}
+    r = allocate(agg, cur, fallow_ha=500, params=AllocParams(water_change=0.0))
+    assert r["ok"], r
+    assert r["land"]["used_ha"] <= r["land"]["total_ha"] + 1
+    if "water" not in r["relaxed"]:
+        assert r["water"]["after_mcm"] <= r["water"]["before_mcm"] + 0.01
+    assert r["income"]["after_cr"] >= r["income"]["before_cr"] - 1e-6   # today's mix is always feasible
+
+
+def test_pilot_drives_fao56():
+    """Mandya pilot (if imported): measured ET0 replaces Blaney-Criddle in the satellite months."""
+    from krishi import pilot as P
+    from krishi.scoring.fao56 import FAO56Scorer
+    pl = P.get("karnataka", "mandya")
+    if pl is None:
+        return
+    s = FAO56Scorer()
+    s.et0_obs, s.lat = pl.et0_by_month(), 12.5
+    et0, has = s.et0(np.array([25.0, 25.0]), np.array([2, 8]))
+    assert has[0] and not has[1] and abs(et0[0] - pl.et0_by_month()[2]) < 1e-9
+    cur, fallow, other = pl.land_current()
+    assert cur.get("Ragi", 0) > 0 and fallow > 0 and "Sugarcane" in other
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -74,14 +74,20 @@ class Pilot:
             "sat_critical_pct": round(float(np.mean([g["critical_pct"] for g in got])), 1),
         }
 
-    def adjust(self, agg: pd.DataFrame) -> pd.DataFrame:
-        """Add satellite columns, re-weight exp_score / score_p10 by measured stress, re-sort."""
+    def et0_by_month(self) -> dict:
+        """Measured reference ET (mm/day) by calendar month, for the FAO-56 scorer."""
+        return {m["month_num"]: m["et0_mm_day"] for m in self.data["monthly"] if m.get("et0_mm_day")}
+
+    def adjust(self, agg: pd.DataFrame, stress_penalty: bool = True) -> pd.DataFrame:
+        """Add satellite columns; for scorers without their own water balance (rule_based, ml_yield,
+        economic) also re-weight exp_score / score_p10 by measured stress. FAO-56-based scorers
+        already use the satellite ET0, so they pass stress_penalty=False (no double counting)."""
         out = agg.copy()
         w = pd.DataFrame([self.window(s, h) for s, h in zip(out["sow"], out["harvest"])], index=out.index)
         out = out.join(w)
         thirst = np.minimum(1.0, out["water_need_mm"] / THIRST_REF_MM)
         stress = out.get("sat_stress", pd.Series(np.nan, index=out.index)).fillna(0)
-        factor = (1 - STRESS_WEIGHT * stress * thirst).round(3)
+        factor = (1 - STRESS_WEIGHT * stress * thirst).round(3) if stress_penalty else pd.Series(1.0, index=out.index)
         out["sat_factor"] = factor
         out["exp_score_model"] = out["exp_score"]
         out["exp_score"] = (out["exp_score"] * factor).round(3)
@@ -91,6 +97,30 @@ class Pilot:
         mapped = out["sat_area_ha"].fillna(0) > 0
         out.loc[mapped, "grown_in"] = "district"
         return out.sort_values("exp_score", ascending=False).reset_index(drop=True)
+
+    # ---- B: land baseline for the optimiser ----------------------------------
+    def land_current(self) -> tuple[dict, float, dict]:
+        """(KrishiSetu crop -> ha today, fallow ha, other crops -> ha) from the satellite crop map."""
+        cur = {c: v["area_ha"] for c, v in self.land.items() if v["area_ha"] > 0}
+        fallow = self.classes.get("Fallow", {}).get("area_ha", 0.0)
+        other = {n: c["area_ha"] for n, c in self.classes.items() if not c["krishi_crop"] and n != "Fallow"}
+        return cur, fallow, other
+
+    def fixed_crop_water(self) -> list[dict]:
+        """Irrigation demand of land held by crops KrishiSetu does not model (sugarcane, coconut),
+        over the satellite months: sum of max(0, Kc x ET0 x days - effective rain), FAO-56."""
+        from .agronomy import FIXED_CROPS_KC, effective_rain
+        _, _, other = self.land_current()
+        out = []
+        for name, ha in other.items():
+            kc = FIXED_CROPS_KC.get(name)
+            if not kc:
+                continue
+            need = sum(max(0.0, kc * m["et0_mm_day"] * 30.4 - float(effective_rain(m["rain_mm"])))
+                       for m in self.data["monthly"])
+            out.append({"crop": name, "area_ha": ha, "kc": kc, "irr_mm": round(need),
+                        "water_mcm": round(need * ha * 10 / 1e6, 1)})
+        return out
 
     # ---- B: land budget -------------------------------------------------------
     def land_budget(self, shortlist: list) -> dict:
@@ -131,6 +161,16 @@ class Pilot:
         if r:
             out.append(f"Ragi is the anchor crop at {r['pct']:.0f}% of cropland ({r['area_ha']:,.0f} ha): "
                        "seed, know-how and markets for it already exist.")
+        cane = next((w for w in self.fixed_crop_water() if w["crop"] == "Sugarcane"), None)
+        thrifty = [r for r in shortlist if r["tier"] != "discouraged" and r.get("irr_mm") is not None]
+        if cane and thrifty:
+            best = min(thrifty[:6], key=lambda r: r["irr_mm"] or 1e9)
+            freed = cane["water_mcm"] * 0.10
+            if best["irr_mm"] and best["irr_mm"] > 0:
+                ha = freed * 1e6 / 10 / best["irr_mm"]
+                out.append(f"Sugarcane needs about {cane['irr_mm']:,} mm of irrigation per hectare over Dec-May "
+                           f"(FAO-56 with satellite ET0), {cane['water_mcm']:,.0f} million m3 in all. Moving 10% of it "
+                           f"would free about {freed:,.0f} million m3, enough to irrigate {ha:,.0f} ha of {best['crop']}.")
         dry = max(self.data["monthly"], key=lambda m: m["stress"])
         out.append(f"Driest month: {dry['label']}, moisture stress {dry['stress']:.2f}, {dry['rain_mm']:.0f} mm of rain "
                    f"against {dry['etc_mm']:.0f} mm of crop water demand.")

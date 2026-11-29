@@ -19,11 +19,27 @@ body{margin:0}
 .tnum{font-variant-numeric:tabular-nums}
 .demo{max-width:1400px;margin:0 auto 4px;padding:0 40px}.demo>div{background:var(--sun-soft);color:#6b4a00;border-radius:12px;padding:10px 16px;font-size:13.5px}
 .demo b{font-weight:600}
-.layout{display:grid;grid-template-columns:290px 1fr;gap:24px;padding:8px 40px 40px;align-items:start;max-width:1400px;margin:0 auto}
+.layout{display:flex;flex-direction:column;gap:18px;padding:4px 40px 40px;max-width:1400px;margin:0 auto}
+.toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:16px 20px}
+.toolbar .tf{display:flex;flex-direction:column;gap:5px;min-width:180px}
+.toolbar label{font-size:12.5px;color:var(--ink-2)}
+.toolbar select,.toolbar input[type=month]{padding:9px 34px 9px 12px;font-size:14px}
+.toolbar input[type=month]{padding:8px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--paper);font:inherit}
+.toolbar .primary{padding:10px 22px;flex:0 0 auto}
+.gear{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink-2);border:1.5px solid var(--line-2) !important}
+.gear:hover{color:var(--leaf);border-color:var(--leaf) !important}
+.scrim{position:fixed;inset:0;background:rgba(42,36,24,.25);z-index:30}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:360px;max-width:92vw;background:var(--paper);box-shadow:-8px 0 30px rgba(60,45,20,.18);padding:22px;overflow-y:auto;z-index:31;transform:translateX(105%);transition:transform .2s}
+.drawer.open{transform:none}
+.dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dhead h3{margin:0}
+.x{border:0;background:transparent;font-size:26px;line-height:1;color:var(--ink-2);padding:2px 8px}
+.tile .d{font-size:12.5px;color:var(--ink-2);margin-top:2px}
 .pagehead{max-width:1400px;margin:0 auto;padding:6px 40px 18px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .pagehead h1{font-size:36px}
+.lead-q{margin:6px 0 0;color:var(--ink-2);font-size:15px}
 .pagehead .src{margin-left:auto;font-size:12.5px;color:var(--muted)}
-aside{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;position:sticky;top:16px}
+aside.old{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;position:sticky;top:16px}
 aside h3{font-family:var(--sans);margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
 .field{margin-bottom:13px}
 .field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:5px}
@@ -74,6 +90,7 @@ tr.crow{cursor:pointer} tr.crow:hover td{background:#faf5ea}
 .conds{display:flex;flex-direction:column;gap:3px}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip.long{white-space:normal}
+td .chips .chip{font-size:11px;padding:1px 6px}
 .chip{font-size:11.5px;background:var(--paper-2);color:var(--ink-2);border-radius:5px;padding:2px 7px;white-space:nowrap;cursor:help}
 .cond{font-size:12px;color:var(--ink-2)}
 .cond:before{content:"• ";color:var(--muted)}
@@ -94,6 +111,17 @@ tr.crow{cursor:pointer} tr.crow:hover td{background:#faf5ea}
 .note li{margin-bottom:4px}
 .warnline{color:#8f1f1f}
 #errBox:empty{display:none}
+.akpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 16px}
+.akpi{background:var(--paper-2);border-radius:14px;padding:12px 14px}
+.akpi small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.akpi b{display:block;font-family:var(--serif);font-size:26px;font-weight:600;margin-top:4px}
+.akpi span{font-size:12.5px;color:var(--ink-2)}
+.actrl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 22px;margin-bottom:14px}
+.actrl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2)}
+.actrl input{width:100%;accent-color:var(--leaf)}
+.dbar{position:relative;height:12px;width:160px;display:inline-block;vertical-align:middle}
+.dbar:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--axis)}
+.dbar i{position:absolute;top:0;height:100%;border-radius:3px}
 .pilotcard{background:var(--leaf-soft)}
 .pilotcard ol{margin:6px 0 0;padding-left:20px}.pilotcard li{margin-bottom:6px;line-height:1.5}
 .pilotcard a{color:var(--leaf);font-weight:600}
@@ -101,7 +129,7 @@ tr.crow{cursor:pointer} tr.crow:hover td{background:#faf5ea}
 .loading{opacity:.5;pointer-events:none;transition:opacity .15s}
 details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
 .muted{color:var(--muted)}
-@media (max-width:1100px){.layout{grid-template-columns:1fr;padding:8px 18px 30px}.pagehead,.demo{padding-left:18px;padding-right:18px}aside{position:static}.hero{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media (max-width:1100px){.layout{padding:8px 18px 30px}.pagehead,.demo{padding-left:18px;padding-right:18px}.hero{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -110,40 +138,48 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
   <div class="links"><a href="/grow">For growers</a><a href="/policy" class="on">For policymakers</a><a href="/mandya">Mandya pilot</a></div>
 </nav>
 <div class="demo" id="demo" hidden><div><b>Demo data.</b> The real Kaggle dataset could not be loaded, so these results come from the synthetic test dataset. Do not quote them.</div></div>
-<div class="pagehead"><div><div class="eyebrow">District planning</div><h1 style="margin-top:6px">Pre-sowing crop advisory</h1></div><div class="src" id="src">Loading data…</div></div>
+<div class="pagehead"><div><div class="eyebrow">District planning</div><h1 style="margin-top:6px">Pre-sowing crop advisory</h1><p class="lead-q">Which crops should this district back this season, and what support do they need?</p></div><div class="src" id="src">Loading data…</div></div>
 
 <div class="layout">
-<aside>
-  <h3>Scenario</h3>
-  <div class="field"><label for="state">State</label><select id="state"></select></div>
-  <div class="field"><label for="district">District</label><select id="district"></select></div>
-  <div class="field"><label for="start">First forecast month</label><input type="month" id="start"></div>
-  <div class="field"><label for="horizon">Horizon <output id="horizonV"></output></label><input type="range" id="horizon" min="4" max="12" step="1"></div>
-  <div class="field"><label for="irrigation">Irrigation per season <output id="irrigationV"></output></label>
+<section class="toolbar card">
+  <div class="tf"><label for="state">State</label><select id="state"></select></div>
+  <div class="tf"><label for="district">District</label><select id="district"></select></div>
+  <div class="tf"><label for="start">Season starts</label><input type="month" id="start"></div>
+  <button class="primary" id="runBtn">Show advice</button>
+  <button class="gear" id="gearBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+</section>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dhead"><h3>Settings</h3><button class="x" id="closeBtn" aria-label="Close">×</button></div>
+  <p class="hint" style="margin:0 0 14px">The defaults are sensible for most districts. Change these only to test a scenario.</p>
+  <div class="field"><label for="irrigation">Irrigation water per crop season <output id="irrigationV"></output></label>
     <input type="range" id="irrigation" min="0" max="1200" step="25">
-    <div class="hint">Water assumed available on top of rain. A placeholder until block-level groundwater data is added.</div></div>
-  <h3 style="margin-top:20px">Model</h3>
+    <div class="hint">Water available on top of rain (canals, wells). Lower it for a drought or a water-scarce district.</div></div>
+  <div class="field"><label for="horizon">Months to look ahead <output id="horizonV"></output></label><input type="range" id="horizon" min="4" max="12" step="1">
+    <div class="hint">Longer windows allow longer crops (cotton, tur) and more sowing months.</div></div>
+  <div class="field"><label for="min_prob">How sure before recommending <output id="min_probV"></output></label><input type="range" id="min_prob" min="0.3" max="0.95" step="0.05">
+    <div class="hint">A crop must succeed in at least this share of simulated seasons.</div></div>
+  <h3 style="margin-top:22px">Models (advanced)</h3>
   <div class="field"><label for="weather_model">Weather model</label><select id="weather_model"></select><div class="hint" id="wmHint"></div></div>
   <div class="field"><label for="scorer">Crop scorer</label><select id="scorer"></select><div class="hint" id="scHint"></div></div>
-  <div class="field" id="samplesF"><label for="samples">Weather futures <output id="samplesV"></output></label><input type="range" id="samples" min="20" max="300" step="10"></div>
-  <div class="field"><label for="min_prob">Min. feasibility to recommend <output id="min_probV"></output></label><input type="range" id="min_prob" min="0.3" max="0.95" step="0.05"></div>
-  <div class="btns"><button class="primary" id="runBtn">Run</button><button class="ghost" id="cmpBtn" title="Run every weather model × scorer">Compare models</button></div>
+  <div class="field" id="samplesF"><label for="samples">Simulated seasons <output id="samplesV"></output></label><input type="range" id="samples" min="20" max="300" step="10"></div>
+  <div class="btns"><button class="primary" id="applyBtn">Apply</button><button class="ghost" id="cmpBtn" title="Run every weather model × scorer">Compare models</button></div>
 </aside>
 
 <main id="main">
   <div id="errBox"></div>
   <section class="hero">
     <div class="card reco" id="reco"><div class="label">Recommendation</div><div class="crop">—</div></div>
-    <div class="card tile"><div class="t"><span class="badge b-recommended"><span class="ic">✓</span>Recommended</span></div><div class="n tnum" id="nRec">–</div><div class="t">crops</div></div>
-    <div class="card tile"><div class="t"><span class="badge b-conditional"><span class="ic">!</span>With conditions</span></div><div class="n tnum" id="nCon">–</div><div class="t">crops</div></div>
-    <div class="card tile"><div class="t"><span class="badge b-discouraged"><span class="ic">✕</span>Discouraged</span></div><div class="n tnum" id="nDis">–</div><div class="t">crops</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-recommended"><span class="ic">✓</span>Recommended</span></div><div class="n tnum" id="nRec">–</div><div class="d">ready to promote</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-conditional"><span class="ic">!</span>With conditions</span></div><div class="n tnum" id="nCon">–</div><div class="d">need support first</div></div>
+    <div class="card tile"><div class="t"><span class="badge b-discouraged"><span class="ic">✕</span>Discouraged</span></div><div class="n tnum" id="nDis">–</div><div class="d">avoid this season</div></div>
   </section>
 
   <section class="card pilotcard" id="pilotCard" hidden></section>
 
   <section class="card">
     <h2>Crop shortlist</h2>
-    <div class="sub">Best sowing month for each crop, grouped into the three advisory tiers. Click a row for the full scoring detail.</div>
+    <div class="sub">Best sowing month for each crop, grouped into the three advisory tiers. Grey tags under a crop are its conditions; hover one for the detail and the policy lever. Click a row for the full scoring detail.</div>
     <div class="tabs" id="tabs"></div>
     <div id="shortlist" style="overflow-x:auto"></div>
   </section>
@@ -151,11 +187,7 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
   <section class="card">
     <h2>Weather outlook</h2>
     <div class="sub" id="wxSub"></div>
-    <div class="grid2">
-      <div><div class="note"><b>Rainfall</b> (mm / month)</div><svg class="chart" id="rainChart" height="210"></svg></div>
-      <div><div class="note"><b>Temperature</b> (°C)</div><svg class="chart" id="tempChart" height="210"></svg></div>
-    </div>
-    <div class="metrics" id="btBox"></div>
+    <div><div class="note"><b>Rainfall</b> (mm / month)</div><svg class="chart" id="rainChart" height="210"></svg></div>
   </section>
 
   <section class="card">
@@ -165,23 +197,19 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:12.5px}
     <div class="legend"><span>Expected score</span><span>0</span><span class="ramp"></span><span id="heatMax">1</span><span class="sw nf" style="margin-left:14px"></span><span>below threshold</span></div>
   </section>
 
-  <section class="card">
-    <h2>Policy levers needed</h2>
-    <div class="sub">What the state would need to put in place for the "with conditions" crops to become viable. Feeds Deliverable 2 (advisory brief).</div>
-    <div id="levers"></div>
+
+  <section class="card" id="allocCard">
+    <h2>Land allocation</h2>
+    <div class="sub">How the district's land could be split across crops to raise income without using more water than today. A linear programme over the income scorer's best sowing month per crop.</div>
+    <div id="alloc"></div>
   </section>
 
   <section class="card" id="cmpCard" hidden>
     <h2>Model comparison</h2>
-    <div class="sub">Every weather model × scorer for this district. Backtest MAE in dataset units; cov80 should sit near 0.80.</div>
+    <div class="sub">Every weather model × crop model for this district, and the crop each one picks.</div>
     <div id="cmp" style="overflow-x:auto"></div>
   </section>
 
-  <section class="card">
-    <h2>Read before quoting</h2>
-    <ul class="note" id="caveats"></ul>
-    <details><summary>How the tiers are assigned</summary><div class="note" id="tierRules" style="margin-top:8px"></div></details>
-  </section>
 </main>
 </div>
 <div id="tip"></div>
@@ -198,14 +226,17 @@ const SC_HINT = {
   rule_based: "Water & temperature rules, humidity, wind, local history, yield history.",
   ml_yield: "Rules + gradient-boosting yield model. Trust only if it beats the baseline.",
   economic: "Rules + MSP margin over C2 cost (MSP datasheet).",
+  fao56: "FAO-56 water balance: stage-wise crop demand (Kc × ET0), effective rain, irrigation, FAO-33 yield loss.",
+  income: "FAO-56 water balance + income per hectare at MSP after full cost (C2). Enables the land optimiser.",
 };
 const TIER = {
   recommended: ["b-recommended","✓","Recommended"],
   conditional: ["b-conditional","!","With conditions"],
   discouraged: ["b-discouraged","✕","Discouraged"],
 };
-const SHORT = {measured_stress:"Measured water stress", weather_risk:"Weather risk", irrigation:"Needs irrigation", not_local:"Not grown locally",
+const SHORT = {yield_loss:"Yield loss from water stress", loss_making:"Loss-making at MSP", measured_stress:"Measured water stress", weather_risk:"Weather risk", irrigation:"Needs irrigation", not_local:"Not grown locally",
   temp:"Marginal temperature", no_msp:"No MSP", thin_margin:"Thin MSP margin", low_score:"Moderate score"};
+const ALLOC = {max_gain:0.10, max_drop:0.50, water_change:0.0, pulse_min:0.0, risk:0.3, fallow_usable:0.5};
 let META = null, LAST = null, TAB = "all";
 
 const fmtMonth = ym => { if(!ym) return "–"; const [y,m] = ym.split("-"); return `${MONTHS[+m-1]} ${y}`; };
@@ -239,6 +270,7 @@ function params(){
     horizon: +$("horizon").value, irrigation: +$("irrigation").value,
     weather_model: $("weather_model").value, scorer: $("scorer").value,
     samples: +$("samples").value, min_prob: +$("min_prob").value,
+    ...ALLOC,
   };
 }
 
@@ -256,13 +288,18 @@ async function init(){
   $("start").value = d.start; $("horizon").value = d.horizon; $("irrigation").value = d.irrigation;
   $("samples").value = d.samples; $("min_prob").value = d.min_prob;
   $("weather_model").innerHTML = META.weather_models.map(m => `<option>${m}</option>`).join("");
-  $("scorer").innerHTML = META.scorers.filter(s => s !== "economic" || META.msp_available).map(m => `<option>${m}</option>`).join("");
+  $("scorer").innerHTML = META.scorers.filter(s => s !== "ml_yield" && (!["economic","income"].includes(s) || META.msp_available)).map(m => `<option>${m}</option>`).join("");
   $("weather_model").value = d.weather_model; $("scorer").value = d.scorer;
-  $("state").onchange = fillDistricts;
+  $("state").onchange = () => { fillDistricts(); run(); };
+  $("district").onchange = run; $("start").onchange = run;
   ["horizon","irrigation","samples","min_prob","weather_model","scorer"].forEach(k => $(k).addEventListener("input", syncLabels));
   syncLabels();
-  $("runBtn").onclick = run; $("cmpBtn").onclick = compare;
-  renderTierRules();
+  $("runBtn").onclick = run;
+  const openD = o => { $("drawer").classList.toggle("open", o); $("scrim").hidden = !o; $("drawer").setAttribute("aria-hidden", !o); };
+  $("gearBtn").onclick = () => openD(true); $("closeBtn").onclick = () => openD(false); $("scrim").onclick = () => openD(false);
+  addEventListener("keydown", e => { if (e.key === "Escape") openD(false); });
+  $("applyBtn").onclick = () => { openD(false); run(); };
+  $("cmpBtn").onclick = () => { openD(false); compare(); };
   run();
 }
 function fillDistricts(){
@@ -290,36 +327,72 @@ async function compare(){
   catch(e){ $("cmp").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   busy(false);
 }
-function busy(b){ $("runBtn").disabled = $("cmpBtn").disabled = b; $("runBtn").textContent = b ? "Running…" : "Run"; $("main").classList.toggle("loading", b); }
+function busy(b){ $("runBtn").disabled = $("cmpBtn").disabled = b; $("runBtn").textContent = b ? "Working…" : "Show advice"; $("main").classList.toggle("loading", b); }
 
 // ---------- render ----------
 function render(R){
   const b = R.best, sl = R.shortlist;
   const bTier = (R.options.find(o => o.crop === b.crop && o.sow === b.sow) || {}).tier;
   $("reco").innerHTML = `
-    <div class="label">Recommendation · ${esc(title(R.region.district))}, ${esc(title(R.region.state))}</div>
+    <div class="label">Best bet · ${esc(title(R.region.district))}, ${esc(title(R.region.state))}</div>
     <div class="crop">${esc(b.crop)}</div>
     <div class="when">Sow ${fmtMonth(b.sow)} → harvest ${fmtMonth(b.harvest)} ${bTier ? "&nbsp;" + badge(bTier) : ""}</div>
     <div class="kv tnum">
-      <div>P(feasible)<b>${pct(b.p_feasible)}</b></div>
-      <div>Expected score<b>${f2(b.exp_score)}</b></div>
-      <div>Bad-year score<b>${f2(b.score_p10)}</b></div>
-      ${b.margin_pct != null ? `<div>MSP over C2<b>${Math.round(b.margin_pct)}%</b></div>` : ""}
+      <div title="Share of the simulated seasons in which the crop gets enough water and tolerable temperatures">Succeeds in<b>${pct(b.p_feasible)}</b>of seasons</div>
+      <div title="Average suitability across simulated seasons, 0 to 1 (failed seasons count as 0)">Suitability<b>${f2(b.exp_score)}</b>out of 1</div>
+      ${b.income_rs_ha != null ? `<div title="Net income per hectare at MSP after full cost (C2), averaged over seasons">Profit at MSP<b>₹${Math.round(b.income_rs_ha).toLocaleString("en-IN")}</b>per hectare</div>` : b.margin_pct != null ? `<div>MSP over cost<b>${Math.round(b.margin_pct)}%</b>per quintal</div>` : `<div title="10th percentile across simulated seasons">In a bad year<b>${f2(b.score_p10)}</b>out of 1</div>`}
     </div>
     ${b.meets_threshold ? "" : `<div class="hint warnline" style="margin-top:8px">Nothing reaches the feasibility threshold. This is the best of a bad lot. Try more irrigation or a longer horizon.</div>`}
     ${R.region.matched_request ? "" : `<div class="hint warnline">Requested district not found; showing the busiest district instead.</div>`}`;
   const n = t => sl.filter(r => r.tier === t).length;
   $("nRec").textContent = n("recommended"); $("nCon").textContent = n("conditional"); $("nDis").textContent = n("discouraged");
-  renderPilot(R); renderTabs(); renderShortlist(); renderWeather(R); renderHeat(R); renderLevers(R); renderCaveats(R);
+  renderPilot(R); renderAlloc(R); renderTabs(); renderShortlist(); renderWeather(R); renderHeat(R);
 }
 
 function renderPilot(R){
   const c = $("pilotCard"); c.hidden = !R.pilot; if (!R.pilot) return;
   const L = R.pilot.land;
   c.innerHTML = `<div class="eyebrow">Satellite pilot active · ${esc(R.pilot.name)}, ${esc(R.pilot.season)}</div>
-    <h2 style="margin-top:6px">Scores here are weighted by measured water stress and real land use</h2>
+    <h2 style="margin-top:6px">Satellite data is used for this district: measured evaporation and real land use</h2>
     <ol>${R.pilot.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
-    <div class="note" style="margin-top:8px">Land budget: no crop may gain more than ${Math.round(L.cap_per_crop_ha).toLocaleString("en-IN")} ha; ${Math.round(L.usable_fallow_ha).toLocaleString("en-IN")} ha of fallow assumed usable (placeholders). <a href="/mandya">See the satellite maps →</a></div>`;
+    <div class="note" style="margin-top:8px">${R.allocation && R.allocation.ok ? "See <b>Land allocation</b> below for the optimised plan." : `Land budget: no crop may gain more than ${Math.round(L.cap_per_crop_ha).toLocaleString("en-IN")} ha; ${Math.round(L.usable_fallow_ha).toLocaleString("en-IN")} ha of fallow usable.`} <a href="/mandya">See the satellite maps →</a></div>`;
+}
+
+const ALLOC_UI = [["max_gain","Max gain per crop","% of land",0,30,1],["max_drop","Max drop per crop","% of its area",0,100,5],
+  ["water_change","Irrigation water vs today","%",-30,100,5],["pulse_min","Min pulses share","% of land",0,40,1],
+  ["risk","Weight on bad year","%",0,100,5],["fallow_usable","Usable fallow","% of fallow",0,100,5]];
+function renderAlloc(R){
+  const A = R.allocation, box = $("alloc");
+  if (!A || !A.ok){ box.innerHTML = `<div class="note muted">${esc(A ? A.reason : "")}</div>`; return; }
+  const n = v => Math.round(v).toLocaleString("en-IN"), sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") ;
+  const ctrls = ALLOC_UI.filter(([k]) => k !== "fallow_usable" || R.pilot).map(([k,l,u,mn,mx,st]) => `<div><label for="al_${k}"><span>${l}</span><output id="alv_${k}">${Math.round(ALLOC[k]*100)}${u.startsWith("%")?"%":""}</output></label>
+     <input type="range" id="al_${k}" min="${mn}" max="${mx}" step="${st}" value="${Math.round(ALLOC[k]*100)}"></div>`).join("");
+  const sh = A.shadow, bind = A.binding;
+  const story = bind.includes("water") && sh.water_rs_per_1000m3
+    ? `<b>Water is the binding constraint:</b> each extra 1,000 m³ of irrigation water would add about ₹${n(sh.water_rs_per_1000m3)} of income.`
+    : bind.includes("land") ? `<b>Land is the binding constraint:</b> each extra hectare would add about ₹${n(sh.land_rs_per_ha)}.`
+    : `No overall land or water limit binds; the per-crop change limits do.`;
+  const vars = A.rows.filter(r => !r.fixed), fixed = A.rows.filter(r => r.fixed);
+  const mx = Math.max(1, ...vars.map(r => Math.abs(r.change_ha)));
+  box.innerHTML = `<div class="actrl">${ctrls}</div>
+    <div class="akpis">
+      <div class="akpi"><small>Income change</small><b class="tnum">${sgn(A.income.change_cr)}₹${Math.abs(A.income.change_cr).toFixed(2)} cr</b><span>per season, on the crops that can move (₹${A.income.before_cr} → ${A.income.after_cr} cr)</span></div>
+      <div class="akpi"><small>Irrigation water</small><b class="tnum">${sgn(A.water.change_mcm)}${Math.abs(A.water.change_mcm).toFixed(1)} M m³</b><span>${A.water.before_mcm} → ${A.water.after_mcm} million m³${A.relaxed.includes("water") ? " · water cap could not be met and was relaxed" : ""}</span></div>
+      <div class="akpi"><small>Land</small><b class="tnum">${n(A.land.used_ha)} ha</b><span>of ${n(A.land.total_ha)} ha used${A.land.usable_fallow_ha ? ` (incl. ${n(A.land.usable_fallow_ha)} ha fallow)` : ""}; ${n(A.land.idle_ha)} ha left idle</span></div>
+    </div>
+    <p class="note" style="margin:0 0 12px">${story} Baseline: ${esc(A.baseline_source)}.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Crop</th><th class="num">Today</th><th class="num">Optimal</th><th>Change</th><th class="num">Income /ha <span class="muted" style="text-transform:none;font-weight:400">(bad yr)</span></th><th class="num">Irrigation</th><th>Sow</th><th>Note</th></tr></thead><tbody>
+    ${vars.map(r => { const w = Math.abs(r.change_ha)/mx*50; return `<tr><td><b>${esc(r.crop)}</b></td><td class="num tnum">${n(r.current_ha)} ha</td><td class="num tnum"><b>${n(r.optimal_ha)} ha</b></td>
+      <td style="white-space:nowrap"><span class="dbar">${r.change_ha ? `<i style="${r.change_ha > 0 ? `left:50%;width:${w}%;background:#2a78d6` : `right:50%;width:${w}%;background:#e34948`}"></i>` : ""}</span> <span class="tnum">${sgn(r.change_ha)}${n(Math.abs(r.change_ha))}</span></td>
+      <td class="num tnum">₹${n(r.income_rs_ha)} <span class="muted">(₹${n(r.income_p10 ?? r.income_rs_ha)})</span></td><td class="num tnum">${n(r.irr_mm)} mm</td>
+      <td class="tnum">${fmtMonth(r.sow).replace(" 20"," ’")}</td><td class="muted">${r.at_upper ? "at max gain" : r.at_lower ? "at max drop" : ""}</td></tr>`; }).join("")}
+    ${fixed.map(r => `<tr><td>${esc(r.crop)}</td><td class="num tnum">${n(r.current_ha)} ha</td><td class="num tnum">${n(r.optimal_ha)} ha</td><td class="muted">held</td><td colspan="4" class="muted">${esc(r.why_fixed)}</td></tr>`).join("")}
+    ${(A.other_land||[]).map(o => `<tr><td class="muted">${esc(o.crop)}</td><td class="num tnum muted">${n(o.area_ha)} ha</td><td class="num tnum muted">${n(o.area_ha)} ha</td><td class="muted">not modelled</td><td colspan="4" class="muted">${(A.fixed_crop_water||[]).filter(w => w.crop === o.crop).map(w => `needs ~${n(w.irr_mm)} mm irrigation (${w.water_mcm} M m³) over the season`).join("")}</td></tr>`).join("")}
+    </tbody></table></div>
+`;
+  ALLOC_UI.forEach(([k,l,u]) => { const el = $("al_" + k); if (!el) return;
+    el.oninput = () => $("alv_" + k).textContent = el.value + (u.startsWith("%") ? "%" : "");
+    el.onchange = () => { ALLOC[k] = +el.value / 100; run(); }; });
 }
 
 function renderTabs(){
@@ -331,31 +404,41 @@ function renderTabs(){
 }
 
 function renderShortlist(){
-  const econ = LAST.model.scorer === "economic";
+  const econ = LAST.model.scorer === "economic", fao = LAST.water_model === "fao56", inc = LAST.model.scorer === "income";
   const rows = LAST.shortlist.filter(r => TAB === "all" || r.tier === TAB);
   if (!rows.length){ $("shortlist").innerHTML = `<div class="muted note">No crops in this tier.</div>`; return; }
+  const mm = v => v == null ? "–" : Math.round(v).toLocaleString("en-IN");
+  const rs = (v, r) => v == null ? `<span class='muted'>–</span>` : (v < 0 ? "−" : "") + "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN");
+  const head = fao
+    ? `<th class="num" title="Crop water demand over the season, FAO-56 (Kc × ET0)">Water need</th><th class="num" title="Irrigation the crop needs on top of effective rain">Irrigation</th><th class="num" title="Yield relative to potential under the water available (FAO-33)">Yield</th>${inc ? `<th class="num" title="Net income per hectare at MSP after full cost C2 (hover a value for the bad year)">Income /ha</th>` : ""}`
+    : `<th class="num">Rain cover</th>${LAST.pilot ? `<th class="num">Sat. stress</th>` : ""}`;
   $("shortlist").innerHTML = `<table><thead><tr>
     <th>Crop</th><th>Tier</th><th>Sow → harvest</th><th class="num">P(feasible)</th><th class="num">Exp. score</th>
-    <th class="num">Rain cover</th>${LAST.pilot ? `<th class="num">Sat. stress</th>` : ""}<th>Grown here</th>${econ ? `<th class="num">MSP margin</th>` : ""}<th>Conditions <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(hover for detail)</span></th></tr></thead><tbody>
+    ${head}<th>Grown here</th>${econ ? `<th class="num">MSP margin</th>` : ""}</tr></thead><tbody>
     ${rows.map((r,i) => `<tr class="crow" data-i="${i}">
-      <td><b>${esc(r.crop)}</b></td><td>${badge(r.tier)}</td>
+      <td style="min-width:150px"><b>${esc(r.crop)}</b><div class="chips" style="margin-top:5px">${r.conditions.map(c => `<span class="chip${SHORT[c.code] ? "" : " long"}" title="${esc(c.text)}${c.lever ? " → " + esc(c.lever) : ""}">${esc(SHORT[c.code] || c.text)}</span>`).join("")}</div></td><td>${badge(r.tier)}</td>
       <td class="tnum" style="white-space:nowrap">${fmtMonth(r.sow).replace(" 20"," ’")} → ${fmtMonth(r.harvest).replace(" 20"," ’")}</td>
       <td class="num tnum">${pct(r.p_feasible)}<span class="bar"><i style="width:${r.p_feasible*100}%"></i></span></td>
       <td class="num tnum">${f2(r.exp_score)}</td>
-      <td class="num tnum">${pct(r.rain_cover)}${r.rain_cover_source === "satellite" ? `<span title="observed (satellite) rain" class="muted"> ●</span>` : ""}</td>
-      ${LAST.pilot ? `<td class="num tnum">${r.sat_stress != null ? f2(r.sat_stress) : "<span class='muted'>–</span>"}</td>` : ""}
+      ${fao ? `<td class="num tnum">${mm(r.etc_mm)} mm</td><td class="num tnum">${mm(r.irr_mm)} mm</td><td class="num tnum">${pct(r.rel_yield)}</td>
+        ${inc ? `<td class="num tnum" style="white-space:nowrap"><span title="${r.income_p10 != null ? "Bad year (10th percentile): " + (r.income_p10 < 0 ? "−₹" : "₹") + Math.abs(Math.round(r.income_p10)).toLocaleString("en-IN") : ""}">${rs(r.income_rs_ha, r)}</span></td>` : ""}`
+      : `<td class="num tnum">${pct(r.rain_cover)}${r.rain_cover_source === "satellite" ? `<span title="observed (satellite) rain" class="muted"> ●</span>` : ""}</td>
+      ${LAST.pilot ? `<td class="num tnum">${r.sat_stress != null ? f2(r.sat_stress) : "<span class='muted'>–</span>"}</td>` : ""}`}
       <td>${r.sat_area_ha ? `Yes · ${Math.round(r.sat_area_ha).toLocaleString("en-IN")} ha <span class="muted">(satellite)</span>` : r.grown_in === "district" ? "District" : r.grown_in === "state" ? "State only" : "No"}</td>
       ${econ ? `<td class="num tnum">${r.msp_known ? Math.round(r.margin_pct) + "%" : "<span class='muted'>no MSP</span>"}</td>` : ""}
-      <td><div class="chips">${r.conditions.length ? r.conditions.map(c => `<span class="chip${SHORT[c.code] ? "" : " long"}" title="${esc(c.text)}${c.lever ? " → " + esc(c.lever) : ""}">${esc(SHORT[c.code] || c.text)}</span>`).join("") : "<span class='muted'>None</span>"}</div></td>
     </tr>`).join("")}</tbody></table>`;
   $("shortlist").querySelectorAll("tr.crow").forEach(tr => tr.onclick = e => {
     const r = rows[+tr.dataset.i];
     const c = LAST.crop_conditions.find(x => x.crop === r.crop) || {};
-    showTip(e, `<b>${esc(r.crop)}</b>, sow ${fmtMonth(r.sow)}<br>
-      Window rain ${Math.round(r.season_rain_mm)} mm · need ${r.water_need_mm} mm<br>
+    showTip(e, `<b>${esc(r.crop)}</b>, sow ${fmtMonth(r.sow)}<br>` + (fao
+      ? `Demand ${mm(r.etc_mm)} mm · effective rain ${mm(r.peff_mm)} mm · irrigation ${mm(r.irr_mm)} mm<br>
+         Water received ${pct(r.eta_ratio)} of demand → yield ${pct(r.rel_yield)} (Ky ${r.ky})<br>
+         ET0: ${esc(r.et0_source)} · Kc ${c.kc_ini}/${c.kc_mid}/${c.kc_end}, stages ${esc(c.stage_days)} d<br>
+         ${r.yield_q_ha ? `Normal yield ${r.yield_q_ha} q/ha (${esc(r.yield_level)})<br>` : ""}<span class="muted">${esc(c.water_note || "")}</span>`
+      : `Window rain ${Math.round(r.season_rain_mm)} mm · need ${r.water_need_mm} mm<br>
       P(water ok) ${pct(r.p_water_ok)} · temp score ${f2(r.temp_score)}<br>
       Yield prior ${f2(r.yield_prior)} · bad-year ${f2(r.score_p10)}<br>
-      Ideal temp ${c.temp_opt_min}–${c.temp_opt_max} °C (placeholder)`);
+      Ideal temp ${c.temp_opt_min}–${c.temp_opt_max} °C (placeholder)`));
     setTimeout(() => document.addEventListener("click", hideTip, {once:true}), 0);
   });
 }
@@ -376,7 +459,7 @@ function axes(svg, W, H, m, y, yt, labels, x){
 
 function renderWeather(R){
   const fc = R.forecast, prob = R.model.probabilistic;
-  $("wxSub").textContent = `${R.model.weather} · ${prob ? `${R.model.samples} sampled futures, band = 10th–90th percentile` : "single deterministic forecast"} · seasons in data: ${R.model.seasons.join(", ")} · rainfall unit assumed: ${R.precip_mode}`;
+  $("wxSub").textContent = `${prob ? `Typical rainfall each month, with the range across ${R.model.samples} simulated seasons (10th–90th percentile)` : "Typical rainfall each month"} · seasons in the data: ${R.model.seasons.join(", ")}`;
   const labels = fc.map(r => r.month);
   // rainfall bars
   { const svg = $("rainChart"), W = svg.clientWidth || 420, H = 210, m = {l:40,r:8,t:10,b:24};
@@ -398,7 +481,7 @@ function renderWeather(R){
       el.onmouseleave = hideTip; });
   }
   // temperature line + band
-  { const svg = $("tempChart"), W = svg.clientWidth || 420, H = 210, m = {l:40,r:8,t:10,b:24};
+  if ($("tempChart")) { const svg = $("tempChart"), W = svg.clientWidth || 420, H = 210, m = {l:40,r:8,t:10,b:24};
     const lo0 = Math.min(...fc.map(r => prob ? r.temp_c_p10 : r.temp_c)), hi0 = Math.max(...fc.map(r => prob ? r.temp_c_p90 : r.temp_c));
     const lo = Math.floor(lo0 - 2), hi0b = Math.ceil(hi0 + 2), st0 = Math.max(1, Math.ceil((hi0b-lo)/4)), hi = lo + st0*Math.ceil((hi0b-lo)/st0);
     const y = scaleLinear(lo, hi, H-m.b, m.t), step = (W-m.l-m.r)/fc.length, x = i => m.l + step*(i+.5);
@@ -416,13 +499,7 @@ function renderWeather(R){
         showTip(e, `<b>${fmtMonth(r.date)}</b><br>Temperature ${r.temp_c} °C${prob ? `<br>Range ${r.temp_c_p10}–${r.temp_c_p90} °C` : ""}`); };
       el.onmouseleave = () => { hideTip(); cross.setAttribute("opacity", 0); }; });
   }
-  const bt = R.backtest, pills = [];
-  if (bt.temp_MAE != null) pills.push(`Backtest temp MAE <b>${f2(bt.temp_MAE)}</b>`);
-  if (bt.precip_MAE != null) pills.push(`precip MAE <b>${f2(bt.precip_MAE)}</b>`);
-  if (bt.temp_cov80 != null) pills.push(`temp cov80 <b>${f2(bt.temp_cov80)}</b>`);
-  if (bt.precip_cov80 != null) pills.push(`precip cov80 <b>${f2(bt.precip_cov80)}</b>`);
-  if (!pills.length) pills.push("Backtest needs ≥ 9 years of history");
-  $("btBox").innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join("") + `<span class="pill">Last 3 years held out</span>`;
+
 }
 
 // ---------- heatmap ----------
@@ -467,7 +544,11 @@ function renderLevers(R){
 function renderCaveats(R){
   const c = [];
   if (META.demo) c.push(`<span class="warnline"><b>Synthetic demo data.</b> Not real results.</span>`);
-  c.push(`Ideal crop conditions (water need, temperature ranges) are <b>synthetic placeholders</b> until replaced with ICAR/FAO data.`);
+  if (R.water_model === "fao56") {
+    c.push(`Water: FAO-56 crop coefficients and stage lengths, FAO-33 yield response (Ky). Values marked "proxy" or "assumed" in <code>krishi/agronomy.py</code> are not from those tables directly (pigeon pea, millets, rice Ky, mustard, sesame). Temperature ranges are still <b>unsourced placeholders</b>.`);
+    c.push(R.pilot ? `ET0 is <b>measured</b> (satellite / ERA5, FAO-56) for Dec–May in this district and estimated by Blaney-Criddle for other months.` : `ET0 is estimated by Blaney-Criddle from mean temperature and latitude (about ±20–25%). See the Mandya pilot for a check against measured ET0.`);
+    if (R.model.scorer === "income") c.push(`Income = (MSP × yield × water-stress factor) − C2 cost × normal yield. C2 per quintal is CACP's all-India figure, and yields assume the dataset records tonnes and hectares.`);
+  } else c.push(`Ideal crop conditions (water need, temperature ranges) are <b>synthetic placeholders</b>. Switch to the fao56 or income scorer for sourced water parameters.`);
   c.push(`Weather models are trend + historical variability, not real forecasts. The data has seasons, not months, so some months repeat.`);
   c.push(`Rainfall unit assumed <b>${esc(R.precip_mode)}</b>. If this is wrong, water checks are wrong.`);
   const ml = R.ml_metrics;
@@ -476,7 +557,7 @@ function renderCaveats(R){
     c.push(`<span class="${ok ? "" : "warnline"}">ML yield model: held-out MAE <b>${ml.holdout_mae}</b> vs baseline <b>${ml.baseline_mae}</b> (R² ${ml.holdout_r2}). ${ok ? "It beats the baseline." : "It does <b>not</b> beat the baseline, so do not trust its ranking."}</span>`);
   }
   if (R.msp) c.push(`${esc(R.msp)}. Unpriced crops get the median MSP score (no bonus, no penalty).`);
-  c.push(`Not modelled yet: the land-reallocation ceiling (price fall as arrivals rise) and block-level groundwater stress described in the proposal.`);
+  c.push(`Not modelled yet: the price fall as arrivals rise (the optimiser's max-gain limit stands in for it) and block-level groundwater availability.`);
   $("caveats").innerHTML = c.map(x => `<li>${x}</li>`).join("");
 }
 function renderTierRules(){
@@ -484,15 +565,15 @@ function renderTierRules(){
   $("tierRules").innerHTML = `
     <b>Discouraged</b>: P(feasible) below the slider threshold, or expected score below ${T.discourage_score}.<br>
     <b>Recommended</b>: P(feasible) ≥ ${pct(T.recommend_p_feasible)}, expected score ≥ ${T.recommend_score}, and no conditions.<br>
-    <b>With conditions</b>: everything else. A condition is raised when P(feasible) &lt; ${pct(T.recommend_p_feasible)}, effective rain covers &lt; ${pct(T.rain_cover_ok)} of the water need, the crop isn't grown in the district, temperature score &lt; ${T.temp_marginal}, or (economic scorer) there is no MSP or the MSP margin over C2 is under ${T.thin_margin_pct}%.<br>
+    <b>With conditions</b>: everything else. A condition is raised when P(feasible) &lt; ${pct(T.recommend_p_feasible)}, effective rain covers &lt; ${pct(T.rain_cover_ok)} of the water need, the crop isn't grown in the district, temperature score &lt; ${T.temp_marginal}, (economic scorer) there is no MSP or the MSP margin over C2 is under ${T.thin_margin_pct}%, (FAO-56 scorers) water stress cuts yield below ${pct(T.yield_loss)} of potential, or (income scorer) the crop loses money at MSP after full cost.<br>
     Thresholds live in <code>TIER_RULES</code> in <code>server/app.py</code>.`;
 }
 
 function renderCompare(C){
-  const rows = C.rows;
-  $("cmp").innerHTML = `<table><thead><tr><th>Weather model</th><th>Scorer</th><th>Pick</th><th>Sow</th><th class="num">P(feasible)</th><th class="num">Exp. score</th><th class="num">Temp MAE</th><th class="num">Precip MAE</th><th class="num">Precip cov80</th></tr></thead><tbody>
+  const rows = C.rows.filter(r => r.scorer !== "ml_yield");
+  $("cmp").innerHTML = `<table><thead><tr><th>Weather model</th><th>Scorer</th><th>Pick</th><th>Sow</th><th class="num">P(feasible)</th><th class="num">Exp. score</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${r.weather_model}</td><td>${r.scorer}</td><td><b>${esc(r.crop)}</b>${r.meets_threshold ? "" : " <span class='muted'>(below threshold)</span>"}</td><td class="tnum">${fmtMonth(r.sow)}</td>
-      <td class="num tnum">${pct(r.p_feasible)}</td><td class="num tnum">${f2(r.exp_score)}</td><td class="num tnum">${f2(r.temp_MAE)}</td><td class="num tnum">${f2(r.precip_MAE)}</td><td class="num tnum">${f2(r.precip_cov80)}</td></tr>`).join("")}
+      <td class="num tnum">${pct(r.p_feasible)}</td><td class="num tnum">${f2(r.exp_score)}</td></tr>`).join("")}
     </tbody></table>`;
   const counts = {}; rows.forEach(r => counts[r.crop] = (counts[r.crop]||0) + 1);
   $("cmp").innerHTML += `<div class="metrics">${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span class="pill"><b>${esc(k)}</b> picked by ${v} of ${rows.length}</span>`).join("")}</div>`;

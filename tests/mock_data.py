@@ -9,10 +9,11 @@ SEASONS = {"Kharif     ": (27, 6.0), "Rabi       ": (21, 1.0),
            "Whole Year ": (25, 3.0), "Summer     ": (31, 0.8)}
 
 
-def make_mock(path, seed=0, years=range(2000, 2016), regions=None):
+def make_mock(path, seed=0, years=range(2000, 2016), regions=None, crops=None):
     rng = np.random.default_rng(seed)
     rows = []
     regions = regions or [("Maharashtra", ["Pune", "Nashik"]), ("Punjab", ["Ludhiana"])]
+    crop_yields = crops or CROPS
     for st, districts in regions:
         for d in districts:
             soil = rng.choice(["Black", "Red", "Alluvial"])
@@ -22,13 +23,13 @@ def make_mock(path, seed=0, years=range(2000, 2016), regions=None):
                     p = abs(p0 + rng.normal(0, 0.3 * p0))
                     h = 65 + rng.normal(0, 5)
                     w = abs(2 + rng.normal(0, 0.3))
-                    for c in rng.choice(list(CROPS), 6, replace=False):
+                    for c in rng.choice(list(crop_yields), 6, replace=False):
                         area = int(rng.integers(50, 2000))
                         eff = 1 + 0.05 * (p - p0) - 0.02 * abs(t - t0) + rng.normal(0, 0.15)
                         rows.append(dict(state_names=st, district_names=d, crop_year=y,
                                          season_names=season, crop_names=c, area=area,
                                          temperature=t, wind_speed=w, precipitation=p, humidity=h,
                                          soil_type=soil, N=80 + rng.normal(0, 5), P=40, K=40,
-                                         production=area * CROPS[c] * max(eff, 0.05)))
+                                         production=area * crop_yields[c] * max(eff, 0.05)))
     pd.DataFrame(rows).to_csv(path, index=False)
     return path

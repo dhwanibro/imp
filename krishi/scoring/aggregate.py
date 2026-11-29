@@ -18,7 +18,11 @@ def aggregate(tables: list) -> pd.DataFrame:
     big = pd.concat(tables, ignore_index=True)
     big["eff"] = big["score"] * big["feasible"].astype(float)
     # economic columns exist only when the economic scorer produced the tables
-    extra = {c: (c, "first") for c in ("msp_known", "msp_rs_q", "margin_pct") if c in big}
+    extra = {c: (c, "first") for c in ("msp_known", "msp_rs_q", "margin_pct", "ky", "yield_q_ha",
+                                         "yield_level", "et0_source") if c in big}
+    # FAO-56 / income scorers: averaged across futures
+    extra.update({c: (c, "mean") for c in ("etc_mm", "peff_mm", "irr_mm", "eta_ratio", "rel_yield",
+                                            "income_rs_ha") if c in big})
     g = big.groupby(["crop", "sow"], sort=False)
     out = g.agg(
         harvest=("harvest", "first"),
@@ -33,6 +37,17 @@ def aggregate(tables: list) -> pd.DataFrame:
         exp_score=("eff", "mean"),
     )
     out["score_p10"] = g["eff"].quantile(0.1)
+    if "income_rs_ha" in big:
+        out["income_p10"] = g["income_rs_ha"].quantile(0.1).round(0)
+        out["income_rs_ha"] = out["income_rs_ha"].round(0)
+    if "etc_mm" in out:
+        out["water_need_mm"] = out["etc_mm"].round(0)          # FAO-56: demand varies with the weather
+    for c in ("etc_mm", "peff_mm", "irr_mm"):
+        if c in out:
+            out[c] = out[c].round(1)
+    for c in ("eta_ratio", "rel_yield"):
+        if c in out:
+            out[c] = out[c].round(3)
     out = out.reset_index().sort_values("exp_score", ascending=False).reset_index(drop=True)
     num = ["season_rain_mm", "p_water_ok", "p_feasible", "temp_score", "yield_prior", "exp_score", "score_p10"]
     out[num] = out[num].round(3)
